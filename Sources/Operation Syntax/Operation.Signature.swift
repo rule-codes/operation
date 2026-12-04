@@ -16,22 +16,56 @@
             public struct Parameter {
                 public let declaration: FunctionParameterSyntax
                 public let name: TokenSyntax
+
+                @available(*, deprecated, renamed: "name")
+                public var localName: TokenSyntax { name }
+
                 public let type: TypeSyntax
+
+                @available(*, deprecated, renamed: "type")
+                public var valueType: TypeSyntax { type }
+
+                @available(*, deprecated, message: "rewrite: declaration.type")
+                public var closureType: TypeSyntax { declaration.type }
+
                 public let convention: Convention
                 public let forwarding: ExprSyntax
+
+                @available(*, deprecated, renamed: "forwarding")
+                public var forwardingExpression: ExprSyntax { forwarding }
+
                 public let owned: ExprSyntax
+
+                @available(*, deprecated, renamed: "owned")
+                public var ownedExpression: ExprSyntax { owned }
             }
 
             public let declaration: FunctionDeclSyntax
             public let name: TokenSyntax
             public let selector: String
+
+            @available(*, deprecated, renamed: "selector")
+            public var fullName: String { selector }
+
             public let mangled: String
             public var storage: String
             public let parameters: [Parameter]
             public let closure: TypeSyntax
+
+            @available(*, deprecated, renamed: "closure")
+            public var closureType: TypeSyntax { closure }
+
             public let output: TypeSyntax
             public let isVoid: Bool
+
+            @available(*, deprecated, renamed: "isVoid")
+            public var returnsVoid: Bool { isVoid }
+
             public let failure: TypeSyntax?
+
+            @available(*, deprecated, renamed: "failure")
+            public var thrownError: TypeSyntax? { failure }
+
             public let isUntypedThrows: Bool
             public let isRethrowing: Bool
 
@@ -131,6 +165,9 @@
                 false
             }
         }
+
+        @available(*, deprecated, renamed: "transfers")
+        public var transfersOwnership: Bool { transfers }
 
         public var isInout: Bool {
             if case .inout = convention { true } else { false }

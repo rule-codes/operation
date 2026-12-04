@@ -5,12 +5,12 @@
 
     extension Operation {
         public struct Analysis {
-            public struct Input {
-                public let parameter: Signature.Parameter
-                public let type: TypeSyntax
-            }
-
             public struct Symbol {
+                public struct Input {
+                    public let parameter: Signature.Parameter
+                    public let type: TypeSyntax
+                }
+
                 public let signature: Signature
                 public let name: String
                 public let variant: String?
@@ -65,7 +65,7 @@
                         name: naming.name,
                         variant: naming.variant,
                         isPrimary: naming.isPrimary,
-                        inputs: signature.parameters.map { Input(parameter: $0, type: qualify.rewrite($0.type)) },
+                        inputs: signature.parameters.map { Symbol.Input(parameter: $0, type: qualify.rewrite($0.type)) },
                         output: qualify.rewrite(signature.output),
                         failure: signature.failure.map(qualify.rewrite)
                             ?? TypeSyntax(stringLiteral: signature.isUntypedThrows ? "any Swift.Error" : "Never")
@@ -78,6 +78,9 @@
 
     extension Operation.Analysis.Symbol {
         public var `case`: String { "\(name.prefix(1).lowercased())\(name.dropFirst())" }
+
+        @available(*, deprecated, renamed: "case")
+        public var caseName: String { `case` }
 
         public var algebra: Type.Operation {
             Type.Operation(
@@ -93,10 +96,16 @@
         /// The type path of the symbol's `Input` in `owner`, for example `Domain.Greet.Input`.
         public func input(owner: String) -> String { "\(owner).\(name).Input" }
 
+        @available(*, deprecated, renamed: "input(owner:)")
+        public func inputPath(owner: String) -> String { input(owner: owner) }
+
         /// The parameter that takes the symbol's `Input` in `owner`: `consuming` when the input transfers ownership.
         public func parameter(owner: String) -> String {
             "\(transfers ? "consuming " : "")\(input(owner: owner))"
         }
+
+        @available(*, deprecated, renamed: "parameter(owner:)")
+        public func inputParameter(owner: String) -> String { parameter(owner: owner) }
 
         public var construction: String {
             inputs.map { input in
