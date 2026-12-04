@@ -1,14 +1,13 @@
 #if Syntax
-    import Operation_Syntax
-    import SwiftSyntax
+    public import SwiftSyntax
     import SwiftSyntaxBuilder
-    import Type_Algebra_Syntax
+    public import Type_Algebra_Syntax
 
     extension Operation.Derivation {
-        struct Input {
-            let attributes: [AttributeSyntax]
-            let conformances: [String]
-            init(_ node: AttributeSyntax) throws(Type.Failure) {
+        public struct Input {
+            public let attributes: [AttributeSyntax]
+            public let conformances: [String]
+            public init(_ node: AttributeSyntax) throws(Type.Failure) {
                 var conformances: [String] = []
                 if let argument = node.arguments?.as(LabeledExprListSyntax.self)?.first(where: { $0.label?.text == "inputConformances" }) {
                     guard let array = argument.expression.as(ArrayExprSyntax.self) else {

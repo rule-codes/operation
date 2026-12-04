@@ -1,12 +1,11 @@
 #if Syntax
-    import Operation_Syntax
-    import SwiftSyntax
+    public import SwiftSyntax
     import SwiftSyntaxBuilder
     import Type_Algebra_Syntax
 
     extension Operation {
-        enum Derivation {
-            static func peers(
+        public enum Derivation {
+            public static func peers(
                 of analysis: Analysis,
                 inputAttributes: [AttributeSyntax] = [],
                 inputConformances: [String] = [],
@@ -159,7 +158,7 @@
                 }
             }
 
-            static func access(of declaration: ProtocolDeclSyntax) -> String {
+            public static func access(of declaration: ProtocolDeclSyntax) -> String {
                 for modifier in declaration.modifiers {
                     switch modifier.name.tokenKind {
                     case .keyword(.public), .keyword(.package), .keyword(.fileprivate):
