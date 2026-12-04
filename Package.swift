@@ -13,13 +13,15 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
-        .library(name: "Operation Macro Core", targets: ["Operation Macro Core"]),
-        .library(name: "Operation Syntax", targets: ["Operation Syntax"]),
         .library(name: "Operation", targets: ["Operation"]),
-
+        .library(name: "Operation Syntax", targets: ["Operation Syntax"]),
         .library(name: "Operation Macro", targets: ["Operation Macro"]),
-        .library(name: "Operation Foundation Integration", targets: ["Operation Foundation Integration"]),
-        .library(name: "Operation Test Support", targets: ["Operation Test Support"]),
+    ],
+    traits: [
+        .trait(
+            name: "Syntax",
+            description: "Operation Syntax and the Operations macro, which take swift-syntax and algebra"
+        )
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/algebra", branch: "main"),
@@ -27,38 +29,23 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "Operation Syntax",
-            dependencies: [
-                .product(name: "Type Algebra Syntax", package: "algebra"),
-                .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
-                .product(name: "SwiftSyntax", package: "swift-syntax"),
-            ]
-        ),
-        .target(
             name: "Operation",
             dependencies: [],
             path: "Sources/Operation"
         ),
-
-        .target(
-            name: "Operation Foundation Integration",
+        .testTarget(
+            name: "Operation Tests",
             dependencies: [
                 .target(name: "Operation")
             ],
-            path: "Sources/Operation Foundation Integration"
+            path: "Tests/Operation Tests",
+            resources: [.copy("Fixtures")]
         ),
         .target(
-            name: "Operation Test Support",
+            name: "Operation Syntax",
             dependencies: [
-                .target(name: "Operation")
-            ],
-            path: "Tests/Support"
-        ),
-        .target(
-            name: "Operation Macro Core",
-            dependencies: [
+                .target(name: "Operation"),
                 .product(name: "Type Algebra Syntax", package: "algebra"),
-                .target(name: "Operation Syntax"),
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
                 .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
             ]
@@ -66,10 +53,11 @@ let package = Package(
         .macro(
             name: "Operation Macro Plugin",
             dependencies: [
-                .target(name: "Operation Macro Core"),
-                .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
+                .target(name: "Operation Syntax"),
+                .product(name: "Type Algebra Syntax", package: "algebra"),
                 .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
+                .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
                 .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
             ]
         ),
@@ -83,19 +71,13 @@ let package = Package(
         .testTarget(
             name: "Operation Macro Tests",
             dependencies: [
-                .target(name: "Operation Macro"),
-                .target(name: "Operation Macro Core"),
-                .product(name: "SwiftParser", package: "swift-syntax"),
-            ]
-        ),
-        .testTarget(
-            name: "Operation Tests",
-            dependencies: [
                 .target(name: "Operation"),
-                .target(name: "Operation Test Support"),
-            ],
-            path: "Tests/Operation Tests",
-            resources: [.copy("Fixtures")]
+                .target(name: "Operation Syntax"),
+                .target(name: "Operation Macro"),
+                .target(name: "Operation Macro Plugin"),
+                .product(name: "SwiftParser", package: "swift-syntax"),
+                .product(name: "SwiftSyntax", package: "swift-syntax"),
+            ]
         ),
     ],
     swiftLanguageModes: [.v6]
