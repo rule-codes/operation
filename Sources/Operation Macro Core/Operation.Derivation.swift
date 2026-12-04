@@ -141,8 +141,10 @@ extension Operation {
                 switch modifier.name.tokenKind {
                 case .keyword(.public), .keyword(.package), .keyword(.fileprivate):
                     return "\(modifier.name.text) "
+
                 case .keyword(.private):
                     return "fileprivate "
+
                 default:
                     continue
                 }

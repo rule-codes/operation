@@ -127,6 +127,7 @@ extension Operation.Signature.Parameter {
         switch convention {
         case .consuming, .sending:
             true
+
         default:
             false
         }
@@ -199,12 +200,16 @@ extension Operation.Signature {
             switch simple.specifier.tokenKind {
             case .keyword(.borrowing), .identifier("__shared"):
                 convention = .borrowing
+
             case .keyword(.consuming), .identifier("__owned"):
                 convention = .consuming
+
             case .keyword(.sending):
                 convention = .sending
+
             case .keyword(.inout):
                 convention = .inout
+
             default:
                 convention = .unsupported
             }
