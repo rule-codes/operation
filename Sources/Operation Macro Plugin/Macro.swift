@@ -3,7 +3,7 @@
     import SwiftSyntax
     import SwiftSyntaxBuilder
     import SwiftSyntaxMacros
-    import Type_Algebra_Syntax
+    import Algebra_Shape_Macro_Support
 
     struct Macro: PeerMacro {}
 

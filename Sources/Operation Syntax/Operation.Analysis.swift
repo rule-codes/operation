@@ -1,7 +1,7 @@
 #if Syntax
     public import SwiftSyntax
     import SwiftSyntaxBuilder
-    public import Type_Algebra_Syntax
+    public import Algebra_Shape_Macro_Support
 
     extension Operation {
         public struct Analysis {
@@ -82,11 +82,11 @@
         @available(*, deprecated, renamed: "case")
         public var caseName: String { `case` }
 
-        public var algebra: Type.Operation {
-            Type.Operation(
+        public var algebra: Algebra.Shape.Operation {
+            Algebra.Shape.Operation(
                 `case`,
-                input: .product(inputs.map { Type.Syntax.Expression($0.type, parameters: []).algebra }),
-                output: signature.isVoid ? .unit : Type.Syntax.Expression(output, parameters: []).algebra,
+                input: .product(inputs.map { Algebra.Shape.Syntax.Expression($0.type, parameters: []).algebra }),
+                output: signature.isVoid ? .unit : Algebra.Shape.Syntax.Expression(output, parameters: []).algebra,
                 effect: signature.effects.map { .init($0.trimmedDescription, scope: ["Swift", "Effects"]) }
             )
         }
@@ -130,12 +130,12 @@
             "Input", "Output", "Failure", "Application", "Run",
         ]
 
-        public var algebra: Type.Signature {
+        public var algebra: Algebra.Shape.Signature {
             get throws(Type.Failure) {
                 do {
-                    return try Type.Signature(symbols.map(\.algebra))
+                    return try Algebra.Shape.Signature(symbols.map(\.algebra))
                 } catch {
-                    throw Type.Failure(String(describing: error))
+                    throw Algebra.Shape.Failure(String(describing: error))
                 }
             }
         }

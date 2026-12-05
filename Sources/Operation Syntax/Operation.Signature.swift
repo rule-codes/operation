@@ -1,6 +1,6 @@
 #if Syntax
     public import SwiftSyntax
-    public import Type_Algebra_Syntax
+    public import Algebra_Shape_Macro_Support
 
     extension Operation {
         public struct Signature {
@@ -175,11 +175,11 @@
     }
 
     extension Operation.Signature {
-        public var algebra: Type.Operation {
-            Type.Operation(
+        public var algebra: Algebra.Shape.Operation {
+            Algebra.Shape.Operation(
                 selector,
-                input: .product(parameters.map { Type.Syntax.Expression($0.type, parameters: []).algebra }),
-                output: isVoid ? .unit : Type.Syntax.Expression(output, parameters: []).algebra,
+                input: .product(parameters.map { Algebra.Shape.Syntax.Expression($0.type, parameters: []).algebra }),
+                output: isVoid ? .unit : Algebra.Shape.Syntax.Expression(output, parameters: []).algebra,
                 effect: effects.map { .init($0.trimmedDescription, scope: ["Swift", "Effects"]) }
             )
         }

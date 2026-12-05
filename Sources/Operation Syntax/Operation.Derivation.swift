@@ -1,7 +1,7 @@
 #if Syntax
     public import SwiftSyntax
     import SwiftSyntaxBuilder
-    import Type_Algebra_Syntax
+    import Algebra_Shape_Macro_Support
 
     extension Operation {
         public enum Derivation {
@@ -31,13 +31,13 @@
                 inputConformances: [String],
                 conformances: [String],
                 members: (Analysis.Symbol) -> [DeclSyntax]
-            ) throws(Type.Failure) -> [DeclSyntax] {
+            ) throws(Algebra.Shape.Failure) -> [DeclSyntax] {
                 let access = access(of: analysis.declaration)
                 let owner = analysis.owner.trimmedDescription
                 var declarations: [DeclSyntax] = []
                 for operation in try analysis.algebra.operations {
                     guard let symbol = analysis.symbols.first(where: { $0.case == operation.name }) else {
-                        throw Type.Failure("missing Swift representation for operation")
+                        throw Algebra.Shape.Failure("missing Swift representation for operation")
                     }
                     let labels = Self.labels(of: symbol)
                     let conformance = (["Operation::Operation.Symbol"] + (labels == nil ? [] : ["Operation::Operation.Labelled"]) + conformances).joined(separator: ", ")
@@ -86,10 +86,10 @@
 
             private static func input(
                 of symbol: Analysis.Symbol,
-                domain: Type.Expression,
+                domain: Algebra.Shape.Expression,
                 access: String,
                 conformances: [String]
-            ) throws(Type.Failure) -> String {
+            ) throws(Algebra.Shape.Failure) -> String {
                 let forwarding =
                     symbol.inputs.count == 1 && !symbol.transfers
                     ? """
@@ -111,13 +111,13 @@
                     (!symbol.transfers && symbol.inputs.count == 1 ? "@dynamicMemberLookup\n" : "")
                     + "\(access)struct Input" + (inherited.isEmpty ? "" : ": " + inherited.joined(separator: ", ")) + " {"
                 guard case .product(let factors) = domain, factors.count == symbol.inputs.count else {
-                    throw Type.Failure("operation input representation must match its product domain")
+                    throw Algebra.Shape.Failure("operation input representation must match its product domain")
                 }
                 do {
-                    let inputRecord = try Type.Record(zip(symbol.inputs, factors).map { .init($0.parameter.name.text, $1) })
-                    let record = try Type.Syntax.Record(inputRecord) { coordinate in
+                    let inputRecord = try Algebra.Shape.Record(zip(symbol.inputs, factors).map { .init($0.parameter.name.text, $1) })
+                    let record = try Algebra.Shape.Syntax.Record(inputRecord) { coordinate throws(Type.Failure) in
                         guard let input = symbol.inputs.first(where: { $0.parameter.name.text == coordinate.name }) else {
-                            throw Type.Failure("missing Swift representation for input")
+                            throw Algebra.Shape.Failure("missing Swift representation for input")
                         }
                         let declaration = input.parameter.declaration
                         let label = declaration.firstName.tokenKind == .wildcard ? "_" : declaration.firstName.text
@@ -154,7 +154,7 @@
                         }
                         """
                 } catch {
-                    throw Type.Failure(String(describing: error))
+                    throw Algebra.Shape.Failure(String(describing: error))
                 }
             }
 
