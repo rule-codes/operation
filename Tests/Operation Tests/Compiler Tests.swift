@@ -1,5 +1,5 @@
 #if os(macOS)
-    import Darwin
+    import Diagnostic_Test_Support
     import Foundation
     import Operation
     import Testing
@@ -11,10 +11,6 @@
                 let status: Int32
                 let diagnostic: String
                 let emittedObject: Bool
-            }
-
-            enum Failure: Swift::Error {
-                case timedOut(String)
             }
         }
     }
@@ -108,22 +104,14 @@
 
         private static func emit(named name: String) throws -> Compilation {
             let manager = FileManager.default
-            var products = Bundle.module.bundleURL
-            while !manager.fileExists(atPath: products.appendingPathComponent("Operation.swiftmodule").path) {
-                let parent = products.deletingLastPathComponent()
-                products = try #require(parent != products ? parent : nil)
-            }
-            let resource = try #require(Bundle.module.resourceURL)
-            let fixture = resource.appendingPathComponent("Fixtures").appendingPathComponent(name)
+            let products = try Compiler.Products(holding: "Operation", above: Bundle.module)
+            let fixtures = try #require(Bundle.module.resourceURL).appendingPathComponent("Fixtures")
+            let fixture = fixtures.appendingPathComponent(name)
             try #require(manager.fileExists(atPath: fixture.path))
 
             let directory = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString)
             try manager.createDirectory(at: directory, withIntermediateDirectories: true)
             defer { try? manager.removeItem(at: directory) }
-            let diagnosticURL = directory.appendingPathComponent("diagnostic.txt")
-            try #require(manager.createFile(atPath: diagnosticURL.path, contents: nil))
-            let diagnosticFile = try FileHandle(forWritingTo: diagnosticURL)
-            defer { try? diagnosticFile.close() }
             let object = directory.appendingPathComponent("Proof.o")
 
             #if DEBUG
@@ -132,50 +120,21 @@
                 let optimization = "-O"
             #endif
 
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/usr/bin/xcrun")
-            process.arguments = [
-                "swiftc",
-                "-enable-upcoming-feature", "MemberImportVisibility",
-                "-warnings-as-errors", "-c", optimization,
-                "-swift-version", "6",
-                "-enable-experimental-feature", "Lifetimes",
-                "-module-name", "Proof",
-                "-I", products.path,
-                fixture.path,
-                "-o", object.path,
-            ]
-            process.standardOutput = diagnosticFile
-            process.standardError = diagnosticFile
-            try process.run()
-            defer {
-                if process.isRunning {
-                    _ = Darwin.kill(process.processIdentifier, SIGKILL)
-                }
-            }
-
-            let clock = ContinuousClock()
-            let deadline = clock.now.advanced(by: .seconds(30))
-            while process.isRunning && clock.now < deadline {
-                Thread.sleep(forTimeInterval: 0.01)
-            }
-            guard !process.isRunning else {
-                process.interrupt()
-                let cancellationDeadline = clock.now.advanced(by: .seconds(1))
-                while process.isRunning && clock.now < cancellationDeadline {
-                    Thread.sleep(forTimeInterval: 0.01)
-                }
-                throw Failure.timedOut(name)
-            }
-            process.waitUntilExit()
-            let diagnostic = try String(contentsOf: diagnosticURL, encoding: .utf8)
-            try #require(process.terminationReason == .exit, Comment(rawValue: diagnostic))
-            for failure in ["no such module", "missing required module", "could not build module", "compiled module was created by a different version"] {
-                try #require(!diagnostic.contains(failure), Comment(rawValue: diagnostic))
-            }
+            let run = try Compiler.run(
+                [
+                    "-enable-upcoming-feature", "MemberImportVisibility",
+                    "-warnings-as-errors", "-c", optimization,
+                    "-swift-version", "6",
+                    "-enable-experimental-feature", "Lifetimes",
+                    "-module-name", "Proof",
+                ] + products.search + [fixture.path] + ["-o", object.path],
+                timeout: .seconds(30)
+            )
+            try #require(!run.signalled, Comment(rawValue: run.output))
+            try #require(run.resolved, Comment(rawValue: run.output))
             return Compilation(
-                status: process.terminationStatus,
-                diagnostic: diagnostic,
+                status: run.status,
+                diagnostic: run.output,
                 emittedObject: manager.fileExists(atPath: object.path)
             )
         }

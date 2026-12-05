@@ -24,6 +24,7 @@ let package = Package(
         )
     ],
     dependencies: [
+        .package(url: "https://github.com/rule-codes/diagnostic", branch: "main"),
         .package(url: "https://github.com/rule-codes/algebra", branch: "main", traits: [.defaults, "Syntax"]),
         .package(url: "https://github.com/swiftlang/swift-syntax.git", "604.0.0"..<"605.0.0"),
     ],
@@ -36,7 +37,8 @@ let package = Package(
         .testTarget(
             name: "Operation Tests",
             dependencies: [
-                .target(name: "Operation")
+                .target(name: "Operation"),
+                .product(name: "Diagnostic Test Support", package: "diagnostic"),
             ],
             path: "Tests/Operation Tests",
             resources: [.copy("Fixtures")]
