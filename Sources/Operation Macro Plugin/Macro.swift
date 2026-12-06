@@ -38,7 +38,7 @@
                 )
             }
             let input: Operation.Derivation.Input
-            do throws(Type.Failure) {
+            do throws(Algebra.Shape.Failure) {
                 input = try Operation.Derivation.Input(node)
             } catch {
                 throw MacroExpansionErrorMessage(error.description)

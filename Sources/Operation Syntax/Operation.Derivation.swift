@@ -12,7 +12,7 @@
                 conformances: [String] = [],
                 members: (Analysis.Symbol) -> [DeclSyntax] = { _ in [] }
             ) -> [DeclSyntax] {
-                do throws(Type.Failure) {
+                do throws(Algebra.Shape.Failure) {
                     return try derive(
                         analysis,
                         inputAttributes: inputAttributes,
@@ -115,7 +115,7 @@
                 }
                 do {
                     let inputRecord = try Algebra.Shape.Record(zip(symbol.inputs, factors).map { .init($0.parameter.name.text, $1) })
-                    let record = try Algebra.Shape.Syntax.Record(inputRecord) { coordinate throws(Type.Failure) in
+                    let record = try Algebra.Shape.Syntax.Record(inputRecord) { coordinate throws(Algebra.Shape.Failure) in
                         guard let input = symbol.inputs.first(where: { $0.parameter.name.text == coordinate.name }) else {
                             throw Algebra.Shape.Failure("missing Swift representation for input")
                         }

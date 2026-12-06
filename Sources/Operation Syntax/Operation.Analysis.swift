@@ -131,7 +131,7 @@
         ]
 
         public var algebra: Algebra.Shape.Signature {
-            get throws(Type.Failure) {
+            get throws(Algebra.Shape.Failure) {
                 do {
                     return try Algebra.Shape.Signature(symbols.map(\.algebra))
                 } catch {
