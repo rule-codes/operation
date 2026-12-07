@@ -12,6 +12,10 @@
                 conformances: [String] = [],
                 members: (Analysis.Symbol) -> [DeclSyntax] = { _ in [] }
             ) -> [DeclSyntax] {
+                let reasons = analysis.diagnostics + Self.diagnostics(of: analysis)
+                guard reasons.isEmpty else {
+                    return [DeclSyntax(stringLiteral: "#error(\(String(reflecting: reasons.joined(separator: "; "))))")]
+                }
                 do throws(Algebra.Shape.Failure) {
                     return try derive(
                         analysis,
@@ -173,6 +177,21 @@
                 }
                 return ""
             }
+        }
+    }
+
+    extension Operation.Derivation {
+        /// Why the analysis has no symbols: two operations would be one symbol, or an operation's input cannot be an owned value.
+        public static func diagnostics(of analysis: Operation.Analysis) -> [String] {
+            var reasons: [String] = []
+            var seen: Set<String> = []
+            for symbol in analysis.symbols {
+                if !seen.insert(symbol.name).inserted {
+                    reasons.append("`\(symbol.signature.selector)` and another operation would both be the symbol `\(symbol.name)`")
+                }
+                reasons += symbol.refusals
+            }
+            return reasons
         }
     }
 #endif

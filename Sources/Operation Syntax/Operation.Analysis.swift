@@ -18,6 +18,9 @@
                 public let inputs: [Input]
                 public let output: TypeSyntax
                 public let failure: TypeSyntax
+
+                /// Why the input cannot be an owned value, as far as the declaration's syntax shows; empty when it shows no reason.
+                public let refusals: [String]
             }
 
             public let declaration: ProtocolDeclSyntax
@@ -49,14 +52,7 @@
                 }
                 let qualify = DomainQualifier(owner: owner, names: shadowed.union(Self.derived).union(names.map(\.name)))
                 var reasons: [String] = []
-                var seen: Set<String> = []
                 symbols = zip(signatures, names).map { signature, naming in
-                    if !seen.insert(naming.name).inserted {
-                        reasons.append("`\(signature.selector)` and another operation would both be the symbol `\(naming.name)`")
-                    }
-                    for parameter in signature.parameters where parameter.isInout {
-                        reasons.append("`\(signature.selector)` has an inout parameter; an operation's input is an owned value, not a state transition")
-                    }
                     if signature.declaration.genericParameterClause != nil {
                         reasons.append("`\(signature.selector)` is generic; an operation's input is one value")
                     }
@@ -68,7 +64,8 @@
                         inputs: signature.parameters.map { Symbol.Input(parameter: $0, type: qualify.rewrite($0.type)) },
                         output: qualify.rewrite(signature.output),
                         failure: signature.failure.map(qualify.rewrite)
-                            ?? TypeSyntax(stringLiteral: signature.isUntypedThrows ? "any Swift.Error" : "Never")
+                            ?? TypeSyntax(stringLiteral: signature.isUntypedThrows ? "any Swift.Error" : "Never"),
+                        refusals: signature.parameters.compactMap { Self.refusal(of: $0, in: signature) }
                     )
                 }
                 diagnostics = reasons
@@ -126,6 +123,23 @@
     }
 
     extension Operation.Analysis {
+        /// The standard library's nonescapable types, by name. Syntax cannot see that any other type is nonescapable or noncopyable: the compiler refuses those in the derived `Input`.
+        static let nonescapable: Set<String> = [
+            "Span", "RawSpan", "MutableSpan", "MutableRawSpan", "OutputSpan", "OutputRawSpan", "UTF8Span",
+        ]
+
+        static func refusal(of parameter: Operation.Signature.Parameter, in signature: Operation.Signature) -> String? {
+            if parameter.isInout {
+                return "`\(signature.selector)` has an inout parameter; an operation's input is an owned value, not a state transition"
+            }
+            let type = parameter.type.as(AttributedTypeSyntax.self)?.baseType ?? parameter.type
+            let name = type.as(IdentifierTypeSyntax.self)?.name.text ?? type.as(MemberTypeSyntax.self)?.name.text
+            if let name, nonescapable.contains(name) {
+                return "`\(signature.selector)` takes a `\(parameter.type.trimmedDescription)`, which is nonescapable; an operation's input is an owned value"
+            }
+            return nil
+        }
+
         public static let derived = [
             "Input", "Output", "Failure", "Application", "Run",
         ]

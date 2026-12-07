@@ -32,9 +32,10 @@
                 throw MacroExpansionErrorMessage("@Operations applies to a protocol nested in the type that will hold its symbols.")
             }
             let analysis = Operation.Analysis(declaration: declaration, owner: owner)
-            guard analysis.diagnostics.isEmpty else {
+            let diagnostics = analysis.diagnostics + Operation.Derivation.diagnostics(of: analysis)
+            guard diagnostics.isEmpty else {
                 throw MacroExpansionErrorMessage(
-                    "@Operations cannot read every operation: \(analysis.diagnostics.joined(separator: "; "))."
+                    "@Operations cannot read every operation: \(diagnostics.joined(separator: "; "))."
                 )
             }
             let input: Operation.Derivation.Input

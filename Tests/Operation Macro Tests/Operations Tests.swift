@@ -35,6 +35,13 @@
         }
     }
 
+    struct Lent {
+        @Operations
+        protocol Interface {
+            func measure(_ text: borrowing String) -> Int
+        }
+    }
+
     private func requireHashable<Value: Hashable>(_: Value) {}
     private func requireNoncopyable<Value: ~Copyable>(_: consuming Value) {}
 
@@ -94,6 +101,78 @@
         }
     }
 
+    @Suite
+    struct `Ownership Tests` {
+        private static func analysis(_ requirements: String) throws -> Operation.Analysis {
+            let source = Parser.parse(source: "protocol Interface {\n\(requirements)\n}")
+            let declaration = try #require(source.statements.first?.item.as(ProtocolDeclSyntax.self))
+            return Operation.Analysis(
+                declaration: declaration,
+                owner: TypeSyntax(IdentifierTypeSyntax(name: .identifier("Domain")))
+            )
+        }
+
+        @Test
+        func `an inout parameter is read, and its symbol says the input cannot be owned`() throws {
+            let analysis = try Self.analysis("func mutate(_ value: inout Int)\nfunc read(_ value: Int) -> Int")
+
+            #expect(analysis.diagnostics.isEmpty)
+            #expect(analysis.symbols[0].signature.parameters[0].isInout)
+            #expect(analysis.symbols[0].refusals.count == 1)
+            #expect(analysis.symbols[0].refusals[0].contains("`mutate(value:)` has an inout parameter"))
+            #expect(analysis.symbols[1].refusals.isEmpty)
+        }
+
+        @Test
+        func `a span parameter is refused by its name`() throws {
+            let analysis = try Self.analysis("func sum(_ bytes: borrowing Span<UInt8>) -> Int\nfunc raw(_ bytes: Swift.RawSpan)")
+
+            #expect(analysis.diagnostics.isEmpty)
+            #expect(analysis.symbols[0].refusals == ["`sum(bytes:)` takes a `Span<UInt8>`, which is nonescapable; an operation's input is an owned value"])
+            #expect(analysis.symbols[1].refusals.count == 1)
+        }
+
+        @Test
+        func `a borrowed, consumed or sent parameter is not refused by syntax`() throws {
+            let analysis = try Self.analysis("func take(_ a: borrowing String, _ b: consuming Token, _ c: sending Box)")
+
+            #expect(analysis.symbols[0].refusals.isEmpty)
+            #expect(Operation.Derivation.diagnostics(of: analysis).isEmpty)
+        }
+
+        @Test
+        func `the derivation gives no symbols for an input that cannot be owned`() throws {
+            let analysis = try Self.analysis("func mutate(_ value: inout Int)")
+            let peers = Operation.Derivation.peers(of: analysis)
+
+            #expect(Operation.Derivation.diagnostics(of: analysis) == analysis.symbols[0].refusals)
+            #expect(peers.count == 1)
+            #expect(peers[0].trimmedDescription.hasPrefix("#error("))
+            #expect(peers[0].trimmedDescription.contains("`mutate(value:)` has an inout parameter"))
+        }
+
+        @Test
+        func `two operations that would be one symbol are refused by the derivation, not the analysis`() throws {
+            let analysis = try Self.analysis("func completed(in bucket: String)\nfunc completed(in other: Int)")
+
+            #expect(analysis.diagnostics.isEmpty)
+            #expect(Operation.Derivation.diagnostics(of: analysis).count == 1)
+        }
+
+        @Test
+        func `a generic operation is refused by the analysis`() throws {
+            let analysis = try Self.analysis("func map<T>(_ value: T) -> T")
+
+            #expect(analysis.diagnostics.count == 1)
+        }
+
+        @Test
+        func `a borrowed copyable parameter is copied into the input`() {
+            #expect(Lent.Measure.Input("abc").text == "abc")
+        }
+    }
+
+    extension Lent.Measure.Input: Sendable {}
     extension Greeting.Greet.Input: Hashable, Sendable {}
     extension Greeting.Echo.Input: Hashable, Sendable {}
     extension Greeting.Run.Input: Hashable, Sendable {}
