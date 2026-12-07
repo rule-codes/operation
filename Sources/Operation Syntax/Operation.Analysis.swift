@@ -123,7 +123,7 @@
     }
 
     extension Operation.Analysis {
-        /// The standard library's nonescapable types, by name. Syntax cannot see that any other type is nonescapable or noncopyable: the compiler refuses those in the derived `Input`.
+        /// The standard library's nonescapable types, refused only when written with their module (`Swift.Span`): a bare `Span` may be another module's type. Syntax cannot see that any other type is nonescapable or noncopyable: the compiler refuses those in the derived `Input`.
         static let nonescapable: Set<String> = [
             "Span", "RawSpan", "MutableSpan", "MutableRawSpan", "OutputSpan", "OutputRawSpan", "UTF8Span",
         ]
@@ -133,8 +133,10 @@
                 return "`\(signature.selector)` has an inout parameter; an operation's input is an owned value, not a state transition"
             }
             let type = parameter.type.as(AttributedTypeSyntax.self)?.baseType ?? parameter.type
-            let name = type.as(IdentifierTypeSyntax.self)?.name.text ?? type.as(MemberTypeSyntax.self)?.name.text
-            if let name, nonescapable.contains(name) {
+            let qualified = type.as(MemberTypeSyntax.self).flatMap { member in
+                member.baseType.as(IdentifierTypeSyntax.self)?.name.text == "Swift" ? member.name.text : nil
+            }
+            if let qualified, nonescapable.contains(qualified) {
                 return "`\(signature.selector)` takes a `\(parameter.type.trimmedDescription)`, which is nonescapable; an operation's input is an owned value"
             }
             return nil

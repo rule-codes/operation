@@ -124,12 +124,19 @@
         }
 
         @Test
-        func `a span parameter is refused by its name`() throws {
-            let analysis = try Self.analysis("func sum(_ bytes: borrowing Span<UInt8>) -> Int\nfunc raw(_ bytes: Swift.RawSpan)")
+        func `a standard library span is refused when it is written with its module`() throws {
+            let analysis = try Self.analysis("func sum(_ bytes: borrowing Swift.Span<UInt8>) -> Int\nfunc raw(_ bytes: Swift.RawSpan)")
 
             #expect(analysis.diagnostics.isEmpty)
-            #expect(analysis.symbols[0].refusals == ["`sum(bytes:)` takes a `Span<UInt8>`, which is nonescapable; an operation's input is an owned value"])
+            #expect(analysis.symbols[0].refusals == ["`sum(bytes:)` takes a `Swift.Span<UInt8>`, which is nonescapable; an operation's input is an owned value"])
             #expect(analysis.symbols[1].refusals.count == 1)
+        }
+
+        @Test
+        func `a type named Span that is not written as the standard library's is not refused`() throws {
+            let analysis = try Self.analysis("func a(_ span: Span<UInt8>)\nfunc b(_ span: Trace.Span)\nfunc c(_ span: borrowing Text.Line.Span)")
+
+            #expect(analysis.symbols.map(\.refusals) == [[], [], []])
         }
 
         @Test
