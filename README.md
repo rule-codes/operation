@@ -1,6 +1,6 @@
 # operation
 
-Use this package when each function of an interface should become a type: a symbol that names the operation and fixes its input, output and failure sorts, so that a call can be stored, compared, sent or dispatched as a value before it is run. Start from `Operation.Symbol` and its reified call `Operation.Application<Index>`, or attach `@Operations` to a protocol nested in the type that will run the operations to derive one symbol per function. To turn a protocol into a struct that holds one implementation per requirement instead, use `@Product` from swift-product.
+Use this package when each function of an interface should become a type: a symbol that names the operation and fixes its input, output and failure sorts, so that a call can be stored, compared, sent or dispatched as a value before it is run. Start from `Operation.Symbol` and its reified call `Operation.Application<Index>`, or attach `@Operations` to a protocol nested in the type that will run the operations to derive one symbol per function. To turn a protocol into a struct that holds one implementation per requirement instead, use `@Product` from product.
 
 ## Laws
 
