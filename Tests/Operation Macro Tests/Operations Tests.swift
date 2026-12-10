@@ -170,7 +170,23 @@
         func `a generic operation is refused by the analysis`() throws {
             let analysis = try Self.analysis("func map<T>(_ value: T) -> T")
 
-            #expect(analysis.diagnostics.count == 1)
+            #expect(
+                analysis.diagnostics == [
+                    "`map(value:)` is generic; an operation's input is one value. Declare the operation over one type and write the generic function in an extension that calls it"
+                ]
+            )
+        }
+
+        @Test
+        func `an opaque parameter is refused by the analysis, and an existential one is not`() throws {
+            let opaque = try Self.analysis("func get(_ flags: [some Flag]) -> Int")
+
+            #expect(
+                opaque.diagnostics == [
+                    "`get(flags:)` takes a `[some Flag]`, which makes it generic; an operation's input is one value. Declare the operation over one type and write the generic function in an extension that calls it"
+                ]
+            )
+            #expect(try Self.analysis("func get(_ flag: any Flag) -> Int").diagnostics.isEmpty)
         }
 
         @Test

@@ -19,7 +19,6 @@
                 public let output: TypeSyntax
                 public let failure: TypeSyntax
 
-                /// Why the input cannot be an owned value, as far as the declaration's syntax shows; empty when it shows no reason.
                 public let refusals: [String]
             }
 
@@ -54,7 +53,12 @@
                 var reasons: [String] = []
                 symbols = zip(signatures, names).map { signature, naming in
                     if signature.declaration.genericParameterClause != nil {
-                        reasons.append("`\(signature.selector)` is generic; an operation's input is one value")
+                        reasons.append("`\(signature.selector)` is generic; \(Self.monomorphic)")
+                    }
+                    for parameter in signature.parameters where Self.isOpaque(parameter.type) {
+                        reasons.append(
+                            "`\(signature.selector)` takes a `\(parameter.type.trimmedDescription)`, which makes it generic; \(Self.monomorphic)"
+                        )
                     }
                     return Symbol(
                         signature: signature,
@@ -90,13 +94,11 @@
 
         public var transfers: Bool { inputs.contains { $0.parameter.transfers } }
 
-        /// The type path of the symbol's `Input` in `owner`, for example `Domain.Greet.Input`.
         public func input(owner: String) -> String { "\(owner).\(name).Input" }
 
         @available(*, deprecated, renamed: "input(owner:)")
         public func inputPath(owner: String) -> String { input(owner: owner) }
 
-        /// The parameter that takes the symbol's `Input` in `owner`: `consuming` when the input transfers ownership.
         public func parameter(owner: String) -> String {
             "\(transfers ? "consuming " : "")\(input(owner: owner))"
         }
@@ -123,7 +125,6 @@
     }
 
     extension Operation.Analysis {
-        /// The standard library's nonescapable types, refused only when written with their module (`Swift.Span`): a bare `Span` may be another module's type. Syntax cannot see that any other type is nonescapable or noncopyable: the compiler refuses those in the derived `Input`.
         static let nonescapable: Set<String> = [
             "Span", "RawSpan", "MutableSpan", "MutableRawSpan", "OutputSpan", "OutputRawSpan", "UTF8Span",
         ]
@@ -140,6 +141,13 @@
                 return "`\(signature.selector)` takes a `\(parameter.type.trimmedDescription)`, which is nonescapable; an operation's input is an owned value"
             }
             return nil
+        }
+
+        static let monomorphic =
+            "an operation's input is one value. Declare the operation over one type and write the generic function in an extension that calls it"
+
+        static func isOpaque(_ type: TypeSyntax) -> Bool {
+            type.tokens(viewMode: .sourceAccurate).contains { $0.tokenKind == .keyword(.some) }
         }
 
         public static let derived = [
