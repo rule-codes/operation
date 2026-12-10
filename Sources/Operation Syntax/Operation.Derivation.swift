@@ -110,7 +110,30 @@
                         }
                     """
                     : ""
-                let inherited = (symbol.transfers ? ["~Copyable"] : symbol.inputs.count == 1 ? ["Operation::Operation.Unary"] : []) + conformances
+                let names = symbol.inputs.map(\.parameter.name.text)
+                let positioned = !symbol.transfers && !names.contains("parameters")
+                let inherited =
+                    (symbol.transfers
+                        ? ["~Copyable"]
+                        : (symbol.inputs.count == 1 ? ["Operation::Operation.Unary"] : [])
+                            + (positioned ? ["Operation::Operation.Parameterized"] : []))
+                    + conformances
+                let nested = symbol.inputs.reduce("Swift.Void") { "(\($0), \($1.type.trimmedDescription))" }
+                let positional =
+                    !positioned
+                    ? ""
+                    : """
+
+                        \(access)typealias Parameters = \(nested)
+
+                        \(access)init(parameters _parameters: Parameters) {
+                            \(zip(names.reversed(), 0...).map { "self.\($0) = _parameters\(String(repeating: ".0", count: $1)).1" }.joined(separator: "\n"))
+                        }
+
+                        \(access)var parameters: Parameters {
+                            \(names.reduce("()") { "(\($0), \($1))" })
+                        }
+                    """
                 let header =
                     (!symbol.transfers && symbol.inputs.count == 1 ? "@dynamicMemberLookup\n" : "")
                     + "\(access)struct Input" + (inherited.isEmpty ? "" : ": " + inherited.joined(separator: ", ")) + " {"
@@ -154,7 +177,7 @@
                         \(fields)
 
                             \(initializer)
-                        \(unary)\(forwarding)
+                        \(unary)\(forwarding)\(positional)
                         }
                         """
                 } catch {

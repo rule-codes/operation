@@ -223,4 +223,18 @@
         #expect(!isLabelled(Twin.Mixed.self))
         #expect(!isLabelled(Twin.Single.self))
     }
+
+    private func parameters<Input: Operation::Operation.Parameterized>(of input: Input) -> Input.Parameters { input.parameters }
+
+    @Test func `an input gives its parameters by position and is built from them`() {
+        let matching = Greeting.CompletedMatching.Input(matching: "a", limit: 3)
+        let pairs: ((Void, String), Int?) = parameters(of: matching)
+        #expect(pairs.0.1 == "a")
+        #expect(pairs.1 == 3)
+        #expect(Greeting.CompletedMatching.Input(parameters: (((), "b"), nil)) == .init(matching: "b", limit: nil))
+        #expect(Greeting.Id.Input(parameters: ((), 4)).id == 4)
+        let none: Void = parameters(of: Greeting.Run.Input())
+        #expect(Greeting.Run.Input(parameters: none) == Greeting.Run.Input())
+        #expect(Lent.Measure.Input(parameters: ((), "abc")).text == "abc")
+    }
 #endif
