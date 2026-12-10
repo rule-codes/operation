@@ -9,7 +9,7 @@
                 of analysis: Analysis,
                 inputAttributes: [AttributeSyntax] = [],
                 inputConformances: [String] = [],
-                conformances: [String] = [],
+                conformances: (Analysis.Symbol) -> [String] = { _ in [] },
                 members: (Analysis.Symbol) -> [DeclSyntax] = { _ in [] }
             ) -> [DeclSyntax] {
                 let reasons = analysis.diagnostics + Self.diagnostics(of: analysis)
@@ -33,7 +33,7 @@
                 _ analysis: Analysis,
                 inputAttributes: [AttributeSyntax],
                 inputConformances: [String],
-                conformances: [String],
+                conformances: (Analysis.Symbol) -> [String],
                 members: (Analysis.Symbol) -> [DeclSyntax]
             ) throws(Algebra.Shape.Failure) -> [DeclSyntax] {
                 let access = access(of: analysis.declaration)
@@ -44,7 +44,7 @@
                         throw Algebra.Shape.Failure("missing Swift representation for operation")
                     }
                     let labels = Self.labels(of: symbol)
-                    let conformance = (["Operation::Operation.Symbol"] + (labels == nil ? [] : ["Operation::Operation.Labelled"]) + conformances).joined(separator: ", ")
+                    let conformance = (["Operation::Operation.Symbol"] + (labels == nil ? [] : ["Operation::Operation.Labelled"]) + conformances(symbol)).joined(separator: ", ")
                     declarations.append(
                         DeclSyntax(
                             stringLiteral: """
@@ -181,7 +181,6 @@
     }
 
     extension Operation.Derivation {
-        /// Why the analysis has no symbols: two operations would be one symbol, or an operation's input cannot be an owned value.
         public static func diagnostics(of analysis: Operation.Analysis) -> [String] {
             var reasons: [String] = []
             var seen: Set<String> = []
