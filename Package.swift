@@ -14,6 +14,7 @@ let package = Package(
     ],
     products: [
         .library(name: "Operation", targets: ["Operation"]),
+        .library(name: "Operation Test Support", targets: ["Operation Test Support"]),
         .library(name: "Operation Syntax", targets: ["Operation Syntax"]),
         .library(name: "Operation Macro", targets: ["Operation Macro"]),
     ],
@@ -34,10 +35,18 @@ let package = Package(
             dependencies: [],
             path: "Sources/Operation"
         ),
+        .target(
+            name: "Operation Test Support",
+            dependencies: [
+                .target(name: "Operation")
+            ],
+            path: "Tests/Support"
+        ),
         .testTarget(
             name: "Operation Tests",
             dependencies: [
                 .target(name: "Operation"),
+                .target(name: "Operation Test Support"),
                 .product(name: "Compiler Test Support", package: "compiler"),
             ],
             path: "Tests/Operation Tests",

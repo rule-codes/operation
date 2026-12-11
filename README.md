@@ -7,6 +7,7 @@ Class: atom.
 ## Products
 
 - `Operation` (library)
+- `Operation Test Support` (library)
 - `Operation Syntax` (library)
 - `Operation Macro` (library)
 
@@ -52,3 +53,15 @@ Class: atom.
 - `Operation.Signature` (struct)
 - `Operation.Signature.Convention` (enum)
 - `Operation.Signature.Parameter` (struct)
+
+## Laws
+
+- `Operation.Laws.applying(_:_:)`
+- `Operation.Laws.composed(_:_:_:)`
+- `Operation.Laws.coproduct(_:)`
+- `Operation.Laws.labelled(_:_:)`
+- `Operation.Laws.operable(_:_:_:)`
+- `Operation.Laws.parameterized(_:_:)`
+- `Operation.Laws.sending(_:)`
+- `Operation.Laws.symbol(_:_:)`
+- `Operation.Laws.unary(_:_:)`
