@@ -4,7 +4,8 @@
     public import Algebra_Shape_Macro_Support
 
     extension Operation.Derivation {
-        @frozen public struct Input {
+        // UNFROZEN: the options the macro reads from its attribute grow with the macro.
+        public struct Input {
             public let attributes: [AttributeSyntax]
             public let conformances: [String]
             public init(_ node: AttributeSyntax) throws(Algebra.Shape.Failure) {

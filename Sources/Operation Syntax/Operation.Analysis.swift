@@ -4,9 +4,12 @@
     public import Algebra_Shape_Macro_Support
 
     extension Operation {
-        @frozen public struct Analysis {
-            @frozen public struct Symbol {
-                @frozen public struct Input {
+        // UNFROZEN: a record of a protocol analysis that gains fields as the macro learns more.
+        public struct Analysis {
+            // UNFROZEN: a record of one requirement that gains fields as the macro learns more.
+            public struct Symbol {
+                // UNFROZEN: a record of one input that gains fields as the macro learns more.
+                public struct Input {
                     public let parameter: Signature.Parameter
                     public let type: TypeSyntax
                 }

@@ -3,8 +3,10 @@
     public import Algebra_Shape_Macro_Support
 
     extension Operation {
-        @frozen public struct Signature {
-            @frozen public enum Convention {
+        // UNFROZEN: a record of a function declaration whose fields are still being designed.
+        public struct Signature {
+            // UNFROZEN: a list of parameter conventions that grows with the language.
+            public enum Convention {
                 case value
                 case borrowing
                 case consuming
@@ -13,7 +15,8 @@
                 case unsupported
             }
 
-            @frozen public struct Parameter {
+            // UNFROZEN: a record of a parameter whose fields are still being designed.
+            public struct Parameter {
                 public let declaration: FunctionParameterSyntax
                 public let name: TokenSyntax
 

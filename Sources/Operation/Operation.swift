@@ -1,1 +1,1 @@
-@frozen public enum Operation {}
+public enum Operation {}
