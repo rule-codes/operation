@@ -1,19 +1,54 @@
 # operation
 
-Use this package when each function of an interface should become a type: a symbol that names the operation and fixes its input, output and failure sorts, so that a call can be stored, compared, sent or dispatched as a value before it is run. Start from `Operation.Symbol` and its reified call `Operation.Application<Index>`, or attach `@Operations` to a protocol nested in the type that will run the operations to derive one symbol per function. To turn a protocol into a struct that holds one implementation per requirement instead, use `@Product` from product.
+Use this package when each function of an interface should become a type: a symbol that names the operation and fixes its input, output and failure sorts, so that a call can be stored, compared, sent or dispatched as a value before it is run.
 
-## Laws
+Class: atom.
 
-- An `Operation.Application<Index>` is the symbol's input and nothing else. It is copyable, escapable, `Sendable`, `Equatable` and `Hashable` exactly when the input is; the output and failure sorts never constrain it. Equality and hashing compare inputs only, while applications of two different symbols are different types even when all three sorts coincide.
-- `run(on:)` hands the input to `Operation.Operable.run` with the given owner and throws the symbol's `Failure`, which an `Operation.Operable` symbol constrains to `Swift.Error`. `Operation.Coproduct.run` throws the coproduct's `Failure`, `Never` unless the conformance names another. `@Operations` derives only `Operation.Symbol` (and `Operation.Labelled`); conformances to `Operation.Operable`, `Operation.Composed` and `Operation.Coproduct` are written by hand. `Operation.Composed.call` wraps an input in its case of the owner's coproduct, and `Operation.Coproduct.run` dispatches that case.
-- `Operation Syntax` and the product `Operation Macro` (`@Operations`) need the trait `Syntax`, which is off by default: they take swift-syntax and algebra, and a consumer of the product `Operation` alone does not. With the trait off, both modules are empty.
-- `@Operations` generates one symbol per function, as a peer of the protocol inside the enclosing type, which becomes the symbol's `Owner`. The symbol has the protocol's access level, with `private` widened to `fileprivate`.
-- Symbol names: the function's base name, capitalized; `callAsFunction` becomes `Run`. When a base name is overloaded, the first parameter's argument label (its local name when the label is `_`) is capitalized and appended, and for `callAsFunction` it replaces `Run`, so `callAsFunction(_ id:)` becomes `Id` and `completed(in:)` becomes `CompletedIn`. An overload without parameters keeps the plain name.
-- The output is the return type, or `Void`. The failure is the typed-throws type, `any Swift.Error` for untyped `throws`, and `Never` for a function that does not throw.
-- The symbol's `Operation.Symbol.Input` is a struct with one stored field per parameter, named by the parameter's local name, with an initializer that keeps the function's argument labels. A `borrowing` parameter is copied into the input. A `consuming` or `sending` parameter makes `Operation.Symbol.Input` noncopyable. A single non-transferring parameter makes `Operation.Symbol.Input` an `Operation.Unary` with an unlabelled initializer, a `fieldValue` accessor, and dynamic member lookup that reads and writes through to the field.
-- A copyable `Operation.Symbol.Input` is `Operation.Parameterized`: `Parameters` holds the parameters by position, as pairs nested from the left that start at `Void` (`((Void, First), Second)`), `parameters` reads them and `init(parameters:)` builds the input from them. A reader in another package that gathers typed parts in the same nesting builds an input without naming a field. An operation without parameters has `Parameters == Void`. An input with a parameter named `parameters` is not `Parameterized`, because that name is the accessor's.
-- A parameter type that names one of the derived symbols, or `Operation.Symbol.Input`, `Output`, `Failure`, `Operation.Application` or `Run`, is resolved against the owner, not against the generated symbol.
-- `inputConformances` are added to every generated `Operation.Symbol.Input`, and `inputAttributes` are attached to it; both accept only literal names.
-- A tuple output whose elements are all labelled and share one type makes the symbol `Operation.Labelled`: its `Label` cases follow the tuple's order and `value(of:at:)` reads that element.
-- `Operation.Analysis` reads every operation, an `inout` or borrowed parameter included, and refuses only a generic one, with a generic parameter clause or an opaque parameter (`some`), and says what to write instead. Each of its symbols carries `refusals`: why its input cannot be an owned value, as far as syntax shows, which is an `inout` parameter or a standard library span written with its module (`Swift.Span`). A borrowed noncopyable value, a bare `Span` and any other nonescapable type are refused by the compiler, in the derived `Input`.
-- `Operation.Derivation.peers` and `@Operations` give no symbols, and say which operation is the reason, when a symbol has a refusal or two operations would produce the same symbol name. `@Operations` also rejects a protocol that is not nested in an enum, struct or extension. A caller of `peers` adds conformances and members to each symbol, chosen per symbol.
+## Products
+
+- `Operation` (library)
+- `Operation Syntax` (library)
+- `Operation Macro` (library)
+
+## Traits
+
+- `Syntax`
+
+## Platforms
+
+- macOS 27
+- iOS 27
+- tvOS 27
+- watchOS 27
+- visionOS 27
+
+## Interface
+
+### Operation
+
+- `Operation` (enum)
+- `Operation.Application` (typealias)
+- `Operation.Applying` (protocol)
+- `Operation.Composed` (protocol)
+- `Operation.Coproduct` (protocol)
+- `Operation.Labelled` (protocol)
+- `Operation.Operable` (protocol)
+- `Operation.Parameterized` (protocol)
+- `Operation.Sending` (protocol)
+- `Operation.Symbol` (protocol)
+- `Operation.Unary` (protocol)
+
+### Operation_Macro
+
+- `Operations(inputConformances:inputAttributes:)` (macro)
+
+### Operation_Syntax
+
+- `Operation.Analysis` (struct)
+- `Operation.Analysis.Symbol` (struct)
+- `Operation.Analysis.Symbol.Input` (struct)
+- `Operation.Derivation` (enum)
+- `Operation.Derivation.Input` (struct)
+- `Operation.Signature` (struct)
+- `Operation.Signature.Convention` (enum)
+- `Operation.Signature.Parameter` (struct)
