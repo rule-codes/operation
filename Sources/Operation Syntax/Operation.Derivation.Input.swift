@@ -4,7 +4,7 @@
     public import Algebra_Shape_Macro_Support
 
     extension Operation.Derivation {
-        public struct Input {
+        @frozen public struct Input {
             public let attributes: [AttributeSyntax]
             public let conformances: [String]
             public init(_ node: AttributeSyntax) throws(Algebra.Shape.Failure) {

@@ -4,9 +4,9 @@
     public import Algebra_Shape_Macro_Support
 
     extension Operation {
-        public struct Analysis {
-            public struct Symbol {
-                public struct Input {
+        @frozen public struct Analysis {
+            @frozen public struct Symbol {
+                @frozen public struct Input {
                     public let parameter: Signature.Parameter
                     public let type: TypeSyntax
                 }

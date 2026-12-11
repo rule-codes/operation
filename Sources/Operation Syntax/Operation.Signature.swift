@@ -3,8 +3,8 @@
     public import Algebra_Shape_Macro_Support
 
     extension Operation {
-        public struct Signature {
-            public enum Convention {
+        @frozen public struct Signature {
+            @frozen public enum Convention {
                 case value
                 case borrowing
                 case consuming
@@ -13,7 +13,7 @@
                 case unsupported
             }
 
-            public struct Parameter {
+            @frozen public struct Parameter {
                 public let declaration: FunctionParameterSyntax
                 public let name: TokenSyntax
 

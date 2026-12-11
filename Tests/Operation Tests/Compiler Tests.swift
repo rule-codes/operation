@@ -58,14 +58,14 @@
         func `A consumer cannot substitute another symbol's output sort`() throws {
             let diagnostic = try Self.rejection(named: "Wrong Output.swift")
 
-            #expect(diagnostic.contains("cannot convert value of type 'OutputB' to expected argument type 'Use.Output'"))
+            #expect(diagnostic.contains("cannot convert value of type '`Output B`' to expected argument type 'Use.Output'"))
         }
 
         @Test
         func `A consumer cannot substitute another symbol's noncopyable failure sort`() throws {
             let diagnostic = try Self.rejection(named: "Wrong Failure.swift")
 
-            #expect(diagnostic.contains("cannot convert value of type 'FailureB' to expected argument type 'Use.Failure'"))
+            #expect(diagnostic.contains("cannot convert value of type '`Failure B`' to expected argument type 'Use.Failure'"))
         }
 
         @Test

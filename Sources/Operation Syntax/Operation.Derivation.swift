@@ -4,7 +4,7 @@
     import Algebra_Shape_Macro_Support
 
     extension Operation {
-        public enum Derivation {
+        @frozen public enum Derivation {
             public static func peers(
                 of analysis: Analysis,
                 inputAttributes: [AttributeSyntax] = [],
