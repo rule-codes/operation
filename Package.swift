@@ -15,6 +15,7 @@ let package = Package(
     products: [
         .library(name: "Operation", targets: ["Operation"]),
         .library(name: "Operation Test Support", targets: ["Operation Test Support"]),
+        .library(name: "Operation Walk", targets: ["Operation Walk"]),
         .library(name: "Operation Syntax", targets: ["Operation Syntax"]),
         .library(name: "Operation Macro", targets: ["Operation Macro"]),
     ],
@@ -26,6 +27,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/compiler", branch: "main"),
+        .package(url: "https://github.com/rule-codes/either", branch: "main"),
         .package(url: "https://github.com/rule-codes/algebra", branch: "main", traits: [.defaults, "Syntax"]),
         .package(url: "https://github.com/swiftlang/swift-syntax.git", "604.0.0"..<"605.0.0"),
     ],
@@ -34,6 +36,13 @@ let package = Package(
             name: "Operation",
             dependencies: [],
             path: "Sources/Operation"
+        ),
+        .target(
+            name: "Operation Walk",
+            dependencies: [
+                .target(name: "Operation"),
+                .product(name: "Either", package: "either"),
+            ]
         ),
         .target(
             name: "Operation Test Support",
@@ -47,6 +56,8 @@ let package = Package(
             dependencies: [
                 .target(name: "Operation"),
                 .target(name: "Operation Test Support"),
+                .target(name: "Operation Walk"),
+                .product(name: "Either", package: "either"),
                 .product(name: "Compiler Test Support", package: "compiler"),
             ],
             path: "Tests/Operation Tests",

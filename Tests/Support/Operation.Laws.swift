@@ -102,4 +102,141 @@ extension Operation.Laws {
         }
         return calls.withLock { $0 } == 0
     }
+
+    @inlinable
+    public static func named<Index: Operation.Named & ~Copyable & ~Escapable>(_: Index.Type = Index.self) -> Bool {
+        Index.name == Index.name && !Index.name.isEmpty
+    }
+
+    @inlinable
+    public static func returning<Index: Operation.Returning>(_: Index.Type = Index.self) -> Bool
+    where Index.Output: Copyable & Escapable {
+        (Index.Returned.self == Operation.Return.Nothing.self) == (Index.Output.self == Void.self)
+    }
+
+    @inlinable
+    public static func synchronous<Index: Operation.Synchronous>(
+        _: Index.Type = Index.self,
+        _ owner: Index.Owner,
+        _ input: Index.Input
+    ) async -> Bool
+    where Index.Input: Copyable, Index.Output: Copyable & Equatable, Index.Failure: Equatable {
+        func direct() -> Result<Index.Output, Index.Failure> {
+            do throws(Index.Failure) {
+                return .success(try Index.run(owner, input))
+            } catch {
+                return .failure(error)
+            }
+        }
+        let synchronous = direct()
+        let asynchronous: Result<Index.Output, Index.Failure>
+        do throws(Index.Failure) {
+            asynchronous = .success(try await Index.run(owner, input))
+        } catch {
+            asynchronous = .failure(error)
+        }
+        return synchronous == asynchronous
+    }
+
+    @inlinable
+    public static func injection<Index: Operation.Composed>(_: Index.Type = Index.self, _ input: Index.Input) -> Bool
+    where Index.Input: Copyable & Equatable {
+        Index.input(from: Index.call(input)) == input
+    }
+
+    @inlinable
+    public static func outcome<Call: Operation.Coproduct, Output, Failure: Swift.Error>(
+        of program: Operation.Program<Call, Output, Failure>,
+        on owner: Call.Owner
+    ) async -> (result: Result<Output, Failure>, calls: [Call]) {
+        var calls: [Call] = []
+        do throws(Failure) {
+            let output = try await program.run(on: owner) { calls.append($0) }
+            return (.success(output), calls)
+        } catch {
+            return (.failure(error), calls)
+        }
+    }
+
+    @inlinable
+    public static func equal<Call: Operation.Coproduct & Equatable, Output: Equatable, Failure: Swift.Error & Equatable>(
+        _ first: Operation.Program<Call, Output, Failure>,
+        _ second: Operation.Program<Call, Output, Failure>,
+        on owner: Call.Owner
+    ) async -> Bool {
+        let first = await outcome(of: first, on: owner)
+        let second = await outcome(of: second, on: owner)
+        return first.result == second.result && first.calls == second.calls
+    }
+
+    @inlinable
+    public static func unit<Index: Operation.Composed>(
+        _: Index.Type = Index.self,
+        _ owner: Index.Owner,
+        _ input: Index.Input
+    ) async -> Bool
+    where
+        Index.Input: Copyable,
+        Index.Output: Copyable & Equatable,
+        Index.Failure: Equatable,
+        Index.Call: Copyable & Equatable
+    {
+        let program = Operation.Program<Index.Call, Index.Output, Index.Failure>.call(Index.self, input)
+        let ran = await outcome(of: program, on: owner)
+        let direct: Result<Index.Output, Index.Failure>
+        do throws(Index.Failure) {
+            direct = .success(try await Index.run(owner, input))
+        } catch {
+            direct = .failure(error)
+        }
+        return ran.result == direct && ran.calls == [Index.call(input)]
+    }
+
+    @inlinable
+    public static func leftIdentity<
+        Call: Operation.Coproduct & Equatable,
+        Value,
+        Output: Equatable,
+        Failure: Swift.Error & Equatable
+    >(
+        _ value: Value,
+        _ transform: @escaping (Value) -> Operation.Program<Call, Output, Failure>,
+        on owner: Call.Owner
+    ) async -> Bool {
+        await equal(Operation.Program<Call, Value, Failure>.done(value).flatMap(transform), transform(value), on: owner)
+    }
+
+    @inlinable
+    public static func rightIdentity<Call: Operation.Coproduct & Equatable, Output: Equatable, Failure: Swift.Error & Equatable>(
+        _ program: Operation.Program<Call, Output, Failure>,
+        on owner: Call.Owner
+    ) async -> Bool {
+        await equal(program.flatMap { .done($0) }, program, on: owner)
+    }
+
+    @inlinable
+    public static func associativity<
+        Call: Operation.Coproduct & Equatable,
+        First,
+        Second,
+        Output: Equatable,
+        Failure: Swift.Error & Equatable
+    >(
+        _ program: Operation.Program<Call, First, Failure>,
+        _ first: @escaping (First) -> Operation.Program<Call, Second, Failure>,
+        _ second: @escaping (Second) -> Operation.Program<Call, Output, Failure>,
+        on owner: Call.Owner
+    ) async -> Bool {
+        await equal(
+            program.flatMap(first).flatMap(second),
+            program.flatMap { first($0).flatMap(second) },
+            on: owner
+        )
+    }
+
+    @inlinable
+    public static func step<Step: Operation.Step>(_ step: Step, on owner: Step.Call.Owner) async -> Bool
+    where Step.Call: Equatable, Step.Output: Equatable, Step.Failure: Equatable {
+        await equal(.step(step.then { .done($0) }), .step(step), on: owner)
+    }
 }

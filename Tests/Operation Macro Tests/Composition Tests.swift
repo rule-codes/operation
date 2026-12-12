@@ -38,6 +38,11 @@
     extension Independent.Increment: Operation.Composed {
         fileprivate typealias Call = Independent.Call
         fileprivate static func call(_ input: consuming Input) -> Call { .increment(input) }
+        fileprivate static func input(from call: consuming Call) -> Input? {
+            switch call {
+            case .increment(let application): application.consume()
+            }
+        }
         fileprivate static func run(_ owner: Independent, _ input: consuming Input) -> Output { owner.increment(input) }
     }
 #endif

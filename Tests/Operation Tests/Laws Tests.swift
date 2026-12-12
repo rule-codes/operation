@@ -15,27 +15,35 @@ extension `Operation Tests` {
             }
         }
 
-        struct Step: Operation.Coproduct {
+        struct Step: Operation.Coproduct, Equatable {
             typealias Cases = [String]
             typealias Owner = Int
+
+            let value: Int
 
             static var cases: [String] { ["step"] }
 
             static func run(_ owner: Int, _ call: consuming Step) async {}
         }
 
-        enum Add: Operation.Composed {
+        enum Add: Operation.Composed, Operation.Synchronous, Operation.Named, Operation.Returning {
             typealias Input = Int
             typealias Output = Int
             typealias Failure = Never
             typealias Owner = Int
             typealias Call = Step
 
-            static func run(_ owner: Int, _ input: consuming Int) async -> Int {
+            typealias Returned = Operation.Return.Value<Int>
+
+            static var name: String { "add" }
+
+            static func run(_ owner: Int, _ input: consuming Int) -> Int {
                 input + owner
             }
 
-            static func call(_ input: consuming Int) -> Step { Step() }
+            static func call(_ input: consuming Int) -> Step { Step(value: input) }
+
+            static func input(from call: consuming Step) -> Int? { call.value }
         }
 
         enum Side: CaseIterable, Hashable {
