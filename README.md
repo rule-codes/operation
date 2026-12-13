@@ -15,6 +15,7 @@ Class: atom.
 ## Traits
 
 - `Syntax`
+- `Walk`
 
 ## Platforms
 

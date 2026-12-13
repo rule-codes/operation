@@ -23,7 +23,11 @@ let package = Package(
         .trait(
             name: "Syntax",
             description: "Operation Syntax and the Operations macro, which take swift-syntax and algebra"
-        )
+        ),
+        .trait(
+            name: "Walk",
+            description: "Operation Walk, which takes either"
+        ),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/compiler", branch: "main"),
