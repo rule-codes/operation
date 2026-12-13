@@ -5,69 +5,19 @@
     extension Operation {
         // UNFROZEN: a record of a function declaration whose fields are still being designed.
         public struct Signature {
-            // UNFROZEN: a list of parameter conventions that grows with the language.
-            public enum Convention {
-                case value
-                case borrowing
-                case consuming
-                case sending
-                case `inout`
-                case unsupported
-            }
-
-            // UNFROZEN: a record of a parameter whose fields are still being designed.
-            public struct Parameter {
-                public let declaration: FunctionParameterSyntax
-                public let name: TokenSyntax
-
-                @available(*, deprecated, renamed: "name")
-                public var localName: TokenSyntax { name }
-
-                public let type: TypeSyntax
-
-                @available(*, deprecated, renamed: "type")
-                public var valueType: TypeSyntax { type }
-
-                @available(*, deprecated, message: "rewrite: declaration.type")
-                public var closureType: TypeSyntax { declaration.type }
-
-                public let convention: Convention
-                public let forwarding: ExprSyntax
-
-                @available(*, deprecated, renamed: "forwarding")
-                public var forwardingExpression: ExprSyntax { forwarding }
-
-                public let owned: ExprSyntax
-
-                @available(*, deprecated, renamed: "owned")
-                public var ownedExpression: ExprSyntax { owned }
-            }
-
             public let declaration: FunctionDeclSyntax
             public let name: TokenSyntax
             public let selector: String
-
-            @available(*, deprecated, renamed: "selector")
-            public var fullName: String { selector }
 
             public let mangled: String
             public var storage: String
             public let parameters: [Parameter]
             public let closure: TypeSyntax
 
-            @available(*, deprecated, renamed: "closure")
-            public var closureType: TypeSyntax { closure }
-
             public let output: TypeSyntax
             public let isVoid: Bool
 
-            @available(*, deprecated, renamed: "isVoid")
-            public var returnsVoid: Bool { isVoid }
-
             public let failure: TypeSyntax?
-
-            @available(*, deprecated, renamed: "failure")
-            public var thrownError: TypeSyntax? { failure }
 
             public let isUntypedThrows: Bool
             public let isRethrowing: Bool
@@ -103,7 +53,7 @@
                 let closureParameters = parameters.enumerated().map { offset, parameter in
                     TupleTypeElementSyntax(
                         type: parameter.declaration.type,
-                        trailingComma: offset == parameters.count - 1 ? nil : .commaToken(trailingTrivia: .space)
+                        trailingComma: offset == parameters.indices.last ? nil : .commaToken(trailingTrivia: .space)
                     )
                 }
                 let typeEffects = effectSpecifiers.flatMap { effects in
@@ -144,39 +94,6 @@
         }
     }
 
-    extension Operation.Signature.Convention {
-        var isBorrowing: Bool {
-            if case .borrowing = self { true } else { false }
-        }
-
-        var isInout: Bool {
-            if case .inout = self { true } else { false }
-        }
-    }
-
-    extension Operation.Signature.Parameter {
-        public var label: TokenSyntax {
-            declaration.firstName.tokenKind == .wildcard ? name : declaration.firstName
-        }
-
-        public var transfers: Bool {
-            switch convention {
-            case .consuming, .sending:
-                true
-
-            default:
-                false
-            }
-        }
-
-        @available(*, deprecated, renamed: "transfers")
-        public var transfersOwnership: Bool { transfers }
-
-        public var isInout: Bool {
-            if case .inout = convention { true } else { false }
-        }
-    }
-
     extension Operation.Signature {
         public var algebra: Algebra.Shape.Operation {
             Algebra.Shape.Operation(
@@ -200,7 +117,7 @@
             let arguments = parameters.enumerated().map { offset, parameter in
                 LabeledExprSyntax(
                     expression: parameter.forwarding,
-                    trailingComma: offset == parameters.count - 1 ? nil : .commaToken(trailingTrivia: .space)
+                    trailingComma: offset == parameters.indices.last ? nil : .commaToken(trailingTrivia: .space)
                 )
             }
             var invocation = ExprSyntax(

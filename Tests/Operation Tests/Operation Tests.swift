@@ -43,13 +43,15 @@ extension `Operation Tests` {
             typealias Failure = Refusal
         }
 
-        struct ScopedOutput: ~Escapable {}
-        struct ScopedFailure: ~Escapable {}
+        enum Scoped {
+            struct Output: ~Escapable {}
+            struct Failure: ~Escapable {}
+        }
 
         enum Observe: Operation.Symbol {
             typealias Input = String
-            typealias Output = ScopedOutput
-            typealias Failure = ScopedFailure
+            typealias Output = Scoped.Output
+            typealias Failure = Scoped.Failure
         }
 
         enum View: ~Escapable {
@@ -68,7 +70,7 @@ extension `Operation Tests` {
             typealias Failure = Refusal
         }
 
-        enum InspectSpan: Operation.Symbol {
+        enum Peek: Operation.Symbol {
             typealias Input = Span<Int>
             typealias Output = Void
             typealias Failure = Never
@@ -83,13 +85,13 @@ extension `Operation Tests` {
             }
         }
 
-        enum InspectLoan: Operation.Symbol {
+        enum Lend: Operation.Symbol {
             typealias Input = Loan
             typealias Output = Void
             typealias Failure = Never
         }
 
-        enum ReadingFailure: Swift::Error, Equatable {
+        enum Rejection: Swift::Error, Equatable {
             case rejected(Int)
         }
 
@@ -109,7 +111,7 @@ extension `Operation Tests` {
             application.input.value
         }
 
-        static func reject(_ application: borrowing Operation.Application<Consume>) throws(ReadingFailure) {
+        static func reject(_ application: borrowing Operation.Application<Consume>) throws(Rejection) {
             throw .rejected(application.input.value)
         }
 
@@ -122,12 +124,12 @@ extension `Operation Tests` {
         }
 
         @_lifetime(copy span)
-        static func wrap(_ span: Span<Int>) -> Operation.Application<InspectSpan> {
+        static func wrap(_ span: Span<Int>) -> Operation.Application<Peek> {
             .init(span)
         }
 
         @_lifetime(copy application)
-        static func unwrap(_ application: consuming Operation.Application<InspectSpan>) -> Span<Int> {
+        static func unwrap(_ application: consuming Operation.Application<Peek>) -> Span<Int> {
             application.consume()
         }
     }
@@ -230,7 +232,7 @@ extension `Operation Tests`.`Applications preserve their input` {
     func `A throwing borrower leaves the application available for later use`() {
         let releases = Self.Counter()
         let application = Operation.Application<Self.Consume>(Self.Payload(value: 42, releases: releases))
-        do throws(Self.ReadingFailure) {
+        do throws(Self.Rejection) {
             try Self.reject(application)
             Issue.record("Expected the borrowing consumer's failure")
         } catch {
@@ -274,7 +276,7 @@ extension `Operation Tests`.`Applications preserve their input` {
     @Test
     func `An input can be noncopyable and nonescapable at the same time`() {
         let values = [1, 2, 3]
-        let application = Operation.Application<Self.InspectLoan>(Self.Loan(values.span))
+        let application = Operation.Application<Self.Lend>(Self.Loan(values.span))
         let first = application.input.span[0]
         let loan = application.consume()
         let last = loan.span[2]

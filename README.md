@@ -58,18 +58,18 @@ Class: atom.
 ## Laws
 
 - `Operation.Laws.applying(_:_:)`
-- `Operation.Laws.associativity(_:_:_:on:)`
+- `Operation.Laws.associativity(_:_:then:on:)`
 - `Operation.Laws.composed(_:_:_:)`
 - `Operation.Laws.coproduct(_:)`
 - `Operation.Laws.equal(_:_:on:)`
 - `Operation.Laws.injection(_:_:)`
 - `Operation.Laws.labelled(_:_:)`
-- `Operation.Laws.leftIdentity(_:_:on:)`
+- `Operation.Laws.identity(left:_:on:)`
 - `Operation.Laws.named(_:)`
 - `Operation.Laws.operable(_:_:_:)`
 - `Operation.Laws.parameterized(_:_:)`
 - `Operation.Laws.returning(_:)`
-- `Operation.Laws.rightIdentity(_:on:)`
+- `Operation.Laws.identity(right:on:)`
 - `Operation.Laws.sending(_:)`
 - `Operation.Laws.step(_:on:)`
 - `Operation.Laws.symbol(_:_:)`

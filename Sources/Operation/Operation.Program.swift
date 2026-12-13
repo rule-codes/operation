@@ -12,7 +12,7 @@ extension Operation.Program {
     public static func call<Index: Operation.Composed>(
         _ operation: Index.Type,
         _ input: Index.Input,
-        then next: @escaping (Result<Index.Output, Index.Failure>) -> Self
+        then next: @escaping (() throws(Index.Failure) -> Index.Output) -> Self
     ) -> Self
     where Index.Call == Call, Index.Input: Copyable, Index.Output: Copyable {
         .step(Operation.Program.Calling<Index>(input: input, next: next))
@@ -23,10 +23,11 @@ extension Operation.Program {
         _ input: Index.Input
     ) -> Self
     where Index.Call == Call, Index.Input: Copyable, Index.Output == Output, Index.Failure == Failure {
-        .call(operation, input) { result in
-            switch result {
-            case .success(let output): .done(output)
-            case .failure(let failure): .failed(failure)
+        .call(operation, input) { output in
+            do throws(Failure) {
+                return .done(try output())
+            } catch {
+                return .failed(error)
             }
         }
     }

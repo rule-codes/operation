@@ -193,13 +193,13 @@ extension Operation.Laws {
     }
 
     @inlinable
-    public static func leftIdentity<
+    public static func identity<
         Call: Operation.Coproduct & Equatable,
         Value,
         Output: Equatable,
         Failure: Swift.Error & Equatable
     >(
-        _ value: Value,
+        left value: Value,
         _ transform: @escaping (Value) -> Operation.Program<Call, Output, Failure>,
         on owner: Call.Owner
     ) async -> Bool {
@@ -207,8 +207,8 @@ extension Operation.Laws {
     }
 
     @inlinable
-    public static func rightIdentity<Call: Operation.Coproduct & Equatable, Output: Equatable, Failure: Swift.Error & Equatable>(
-        _ program: Operation.Program<Call, Output, Failure>,
+    public static func identity<Call: Operation.Coproduct & Equatable, Output: Equatable, Failure: Swift.Error & Equatable>(
+        right program: Operation.Program<Call, Output, Failure>,
         on owner: Call.Owner
     ) async -> Bool {
         await equal(program.flatMap { .done($0) }, program, on: owner)
@@ -224,7 +224,7 @@ extension Operation.Laws {
     >(
         _ program: Operation.Program<Call, First, Failure>,
         _ first: @escaping (First) -> Operation.Program<Call, Second, Failure>,
-        _ second: @escaping (Second) -> Operation.Program<Call, Output, Failure>,
+        then second: @escaping (Second) -> Operation.Program<Call, Output, Failure>,
         on owner: Call.Owner
     ) async -> Bool {
         await equal(

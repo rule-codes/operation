@@ -4,11 +4,11 @@ extension Operation.Program {
     public struct Calling<Index: Operation.Composed>: Operation.Step
     where Index.Call == Call, Index.Input: Copyable, Index.Output: Copyable {
         public let input: Index.Input
-        public let next: (Result<Index.Output, Index.Failure>) -> Operation.Program<Call, Output, Failure>
+        public let next: (() throws(Index.Failure) -> Index.Output) -> Operation.Program<Call, Output, Failure>
 
         public init(
             input: Index.Input,
-            next: @escaping (Result<Index.Output, Index.Failure>) -> Operation.Program<Call, Output, Failure>
+            next: @escaping (() throws(Index.Failure) -> Index.Output) -> Operation.Program<Call, Output, Failure>
         ) {
             self.input = input
             self.next = next
@@ -20,13 +20,12 @@ extension Operation.Program.Calling {
     public var call: Call { Index.call(input) }
 
     public func run(on owner: Call.Owner) async -> Operation.Program<Call, Output, Failure> {
-        let result: Result<Index.Output, Index.Failure>
         do throws(Index.Failure) {
-            result = .success(try await Index.run(owner, input))
+            let output = try await Index.run(owner, input)
+            return next { output }
         } catch {
-            result = .failure(error)
+            return next { () throws(Index.Failure) -> Index.Output in throw error }
         }
-        return next(result)
     }
 
     public func then<Next>(

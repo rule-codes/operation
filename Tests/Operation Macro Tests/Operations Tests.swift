@@ -13,12 +13,14 @@
 
         struct Input: Hashable {}
 
+        struct Refusal: Swift::Error {}
+
         @Operations
         protocol Interface {
             func greet(_ name: Name) async -> String
-            func echo(_ values: [Input]) throws -> Int
+            func echo(_ values: [Input]) throws(Refusal) -> Int
             func callAsFunction() -> Int
-            func callAsFunction(_ id: Int) throws -> Int
+            func callAsFunction(_ id: Int) throws(Refusal) -> Int
             func completed(in bucket: String) -> Int
             func completed(matching prefix: String, limit: Int?) -> Int
         }
@@ -52,7 +54,7 @@
             let _: Greeting.Greet.Input.Type = Greeting.Greet.Input.self
             let _: Greeting.Greet.Output.Type = String.self
             let _: Greeting.Greet.Failure.Type = Never.self
-            let _: Greeting.Echo.Failure.Type = (any Swift::Error).self
+            let _: Greeting.Echo.Failure.Type = Greeting.Refusal.self
             let _: Greeting.Run.Output.Type = Int.self
             let _: Greeting.Id.Input.Type = Greeting.Id.Input.self
             let _: Greeting.CompletedIn.Input.Type = Greeting.CompletedIn.Input.self
@@ -98,6 +100,7 @@
             #expect(analysis.symbols[0].parameter(owner: "Domain") == "Domain.Greet.Input")
             #expect(analysis.symbols[0].inputs.map(\.type.trimmedDescription) == ["Name"])
             #expect(analysis.symbols[4].construction == "matching: prefix, limit: limit")
+            #expect(analysis.symbols[2].failure.trimmedDescription == "any Swift.Error")
         }
     }
 
