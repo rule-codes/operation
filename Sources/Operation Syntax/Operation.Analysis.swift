@@ -1,7 +1,7 @@
 #if Syntax
     public import SwiftSyntax
     import SwiftSyntaxBuilder
-    public import Algebra_Shape_Macro_Support
+    public import Algebra_Shape_Syntax
 
     extension Operation {
         // UNFROZEN: a record of a protocol analysis that gains fields as the macro learns more.

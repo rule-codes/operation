@@ -1,6 +1,6 @@
 #if Syntax
     public import SwiftSyntax
-    public import Algebra_Shape_Macro_Support
+    public import Algebra_Shape_Syntax
 
     extension Operation.Analysis {
         // UNFROZEN: a record of one requirement that gains fields as the macro learns more.

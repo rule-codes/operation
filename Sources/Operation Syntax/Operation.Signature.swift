@@ -1,6 +1,6 @@
 #if Syntax
     public import SwiftSyntax
-    public import Algebra_Shape_Macro_Support
+    public import Algebra_Shape_Syntax
 
     extension Operation {
         // UNFROZEN: a record of a function declaration whose fields are still being designed.

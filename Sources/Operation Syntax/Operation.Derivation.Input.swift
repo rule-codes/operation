@@ -1,7 +1,7 @@
 #if Syntax
     public import SwiftSyntax
     import SwiftSyntaxBuilder
-    public import Algebra_Shape_Macro_Support
+    public import Algebra_Shape_Syntax
 
     extension Operation.Derivation {
         // UNFROZEN: the options the macro reads from its attribute grow with the macro.
