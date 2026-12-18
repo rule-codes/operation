@@ -4,7 +4,7 @@ extension Operation {
     public enum Program<Call: Operation.Coproduct, Output, Failure: Swift.Error> {
         case done(Output)
         case failed(Failure)
-        case step(any Operation.Step<Call, Output, Failure>)
+        case step(Pending)
     }
 }
 
@@ -15,7 +15,7 @@ extension Operation.Program {
         then next: @escaping (() throws(Index.Failure) -> Index.Output) -> Self
     ) -> Self
     where Index.Call == Call, Index.Input: Copyable, Index.Output: Copyable {
-        .step(Operation.Program.Calling<Index>(input: input, next: next))
+        .step(Operation.Program.Calling<Index>(input: input, next: next).pending)
     }
 
     public static func call<Index: Operation.Composed>(

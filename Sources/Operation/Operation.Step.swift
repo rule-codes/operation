@@ -9,9 +9,5 @@ extension Operation {
         var call: Call { get }
 
         func run(on owner: Call.Owner) async -> Operation.Program<Call, Output, Failure>
-
-        func then<Next>(
-            _ transform: @escaping (Output) -> Operation.Program<Call, Next, Failure>
-        ) -> any Operation.Step<Call, Next, Failure>
     }
 }

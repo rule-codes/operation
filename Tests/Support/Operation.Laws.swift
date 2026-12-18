@@ -237,6 +237,9 @@ extension Operation.Laws {
     @inlinable
     public static func step<Step: Operation.Step>(_ step: Step, on owner: Step.Call.Owner) async -> Bool
     where Step.Call: Equatable, Step.Output: Equatable, Step.Failure: Equatable {
-        await equal(.step(step.then { .done($0) }), .step(step), on: owner)
+        let pending = Operation.Program<Step.Call, Step.Output, Step.Failure>.Pending(call: step.call) { owner in
+            await step.run(on: owner)
+        }
+        return await equal(.step(pending.then { .done($0) }), .step(pending), on: owner)
     }
 }
