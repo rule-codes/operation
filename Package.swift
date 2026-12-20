@@ -45,7 +45,7 @@ let package = Package(
             name: "Operation Walk",
             dependencies: [
                 .target(name: "Operation"),
-                .product(name: "Either", package: "either"),
+                .product(name: "Either", package: "either", condition: .when(traits: ["Walk"])),
             ]
         ),
         .target(
@@ -71,20 +71,20 @@ let package = Package(
             name: "Operation Syntax",
             dependencies: [
                 .target(name: "Operation"),
-                .product(name: "Algebra Shape Syntax", package: "algebra"),
-                .product(name: "SwiftSyntax", package: "swift-syntax"),
-                .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
+                .product(name: "Algebra Shape Syntax", package: "algebra", condition: .when(traits: ["Syntax"])),
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Syntax"])),
+                .product(name: "SwiftSyntaxBuilder", package: "swift-syntax", condition: .when(traits: ["Syntax"])),
             ]
         ),
         .macro(
             name: "Operation Macro Plugin",
             dependencies: [
                 .target(name: "Operation Syntax"),
-                .product(name: "Algebra Shape Syntax", package: "algebra"),
-                .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
-                .product(name: "SwiftSyntax", package: "swift-syntax"),
-                .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
-                .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
+                .product(name: "Algebra Shape Syntax", package: "algebra", condition: .when(traits: ["Syntax"])),
+                .product(name: "SwiftCompilerPlugin", package: "swift-syntax", condition: .when(traits: ["Syntax"])),
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Syntax"])),
+                .product(name: "SwiftSyntaxBuilder", package: "swift-syntax", condition: .when(traits: ["Syntax"])),
+                .product(name: "SwiftSyntaxMacros", package: "swift-syntax", condition: .when(traits: ["Syntax"])),
             ]
         ),
         .target(
