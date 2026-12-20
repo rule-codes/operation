@@ -96,14 +96,14 @@
 
         @Test
         func `Program call then by hand`() {
-            Self.record("Operation.Program.call(_:_:then:)", expected: 0) {
+            Self.record("Operation.Program.call(_:_:then:)", expected: 1) {
                 Benchmark.consume(Program.call(Twice.self, 2) { _ in .done(0) })
             }
         }
 
         @Test
         func `Program call by hand`() {
-            Self.record("Operation.Program.call(_:_:)", expected: 1) {
+            Self.record("Operation.Program.call(_:_:)", expected: 2) {
                 Benchmark.consume(Program.call(Twice.self, 2))
             }
         }
@@ -152,7 +152,7 @@
 
         @Test
         func `Calling then by hand`() {
-            Self.record("Operation.Program.Calling.then(_:)", expected: 1) {
+            Self.record("Operation.Program.Calling.then(_:)", expected: 2) {
                 Benchmark.consume(Self.calling.then { .done($0 + 1) })
             }
         }
