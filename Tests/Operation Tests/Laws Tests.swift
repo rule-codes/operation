@@ -90,12 +90,12 @@ extension `Operation Tests`.`Operation laws hold for their conformers` {
         #expect(Operation.Laws.symbol(Echo.self, 42))
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `An operable runs the same by application and by symbol`() async {
         #expect(await Operation.Laws.operable(Echo.self, 3, 42))
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `A composed symbol succeeds with its call`() async {
         #expect(await Operation.Laws.composed(Add.self, 3, 42))
     }

@@ -61,14 +61,14 @@
     struct `Walk Tests` {
         private typealias Refusal = Either<Ledger.Failure, Operation.Walk.Error>
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `a walk reads every page from the first input on`() async throws {
             let limit = try #require(Operation.Walk.Limit(pages: 10, items: 100))
             let entries = try await Ledger.List.walk(on: .counting(to: 7), from: .init(offset: 1, size: 3), limit: limit)
             #expect(entries == [1, 2, 3, 4, 5, 6])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `a walk stops at its limit of pages and at its limit of items`() async throws {
             let ledger = Ledger.Entries.counting(to: 7)
             let first = Ledger.Request(offset: 0, size: 3)
@@ -84,7 +84,7 @@
             #expect(Operation.Walk.Limit(pages: 1, items: 0) == nil)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `a walk refuses an input that a page names for the second time`() async throws {
             let ledger = Ledger.Entries(list: { request in
                 Ledger.Slice(elements: [request.offset], more: true, jump: request.offset == 0 ? 1 : 0)
@@ -98,7 +98,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `a walk passes on the operation's failure`() async throws {
             let ledger = Ledger.Entries(list: { _ throws(Ledger.Failure) in throw .torn })
             await #expect(throws: Refusal.left(.torn)) {

@@ -11,33 +11,33 @@ extension `Operation Tests` {
 }
 
 extension `Operation Tests`.`A program of calls is a value` {
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `A one-call program returns what the operation returns, and its trace is that call`() async {
         #expect(await Operation.Laws.unit(`Operation Tests`.`Operation laws hold for their conformers`.Add.self, 3, 4))
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `A finished value bound to a function is that function's program`() async {
         #expect(await Operation.Laws.identity(left: 2, Self.add, on: 10))
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `A program bound to done is that program`() async {
         #expect(await Operation.Laws.identity(right: Self.add(2), on: 10))
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `Binding is associative`() async {
         #expect(await Operation.Laws.associativity(Self.add(1), Self.add, then: { Self.add($0 * 2) }, on: 10))
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `A step bound to done is that step`() async {
         let step = Program<Int>.Calling<`Operation Tests`.`Operation laws hold for their conformers`.Add>(input: 5) { output in .done(output()) }
         #expect(await Operation.Laws.step(step, on: 1))
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `A program runs its calls in order, each on the result before it`() async {
         let program = Self.add(1).flatMap { Self.add($0) }.map { $0 * 2 }
         let outcome = await Operation.Laws.outcome(of: program, on: 10)
@@ -45,7 +45,7 @@ extension `Operation Tests`.`A program of calls is a value` {
         #expect(outcome.calls == [`Operation Tests`.`Operation laws hold for their conformers`.Step(value: 1), `Operation Tests`.`Operation laws hold for their conformers`.Step(value: 11)])
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `An operation's facts hold: its name, its return tag, its synchronous run, its injection`() async {
         #expect(Operation.Laws.named(`Operation Tests`.`Operation laws hold for their conformers`.Add.self))
         #expect(Operation.Laws.returning(`Operation Tests`.`Operation laws hold for their conformers`.Add.self))

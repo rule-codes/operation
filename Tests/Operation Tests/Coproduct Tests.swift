@@ -30,7 +30,7 @@ extension `Operation Tests` {
 }
 
 extension `Operation Tests`.`A coproduct throws its own failure` {
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `A coproduct's failure is Never unless the conformance names another`() async {
         let _: Quiet.Failure.Type = Never.self
         let _: Loud.Failure.Type = Refusal.self
