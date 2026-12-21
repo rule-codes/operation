@@ -14,11 +14,11 @@ extension `Operation Tests` {
         }
 
         final class Counter: Sendable {
-            private let storage = Mutex(0)
+            private let storage = Atomic<Int>(0)
 
-            var value: Int { storage.withLock { $0 } }
+            var value: Int { storage.load(ordering: .sequentiallyConsistent) }
 
-            func increment() { storage.withLock { $0 += 1 } }
+            func increment() { storage.add(1, ordering: .sequentiallyConsistent) }
         }
 
         struct Payload: ~Copyable {

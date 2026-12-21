@@ -95,12 +95,12 @@ extension Operation.Laws {
     }
 
     public static func sending<Value: Operation.Sending & ~Copyable>(_: Value.Type = Value.self) -> Bool {
-        let calls = Mutex(0)
+        let calls = Atomic<Int>(0)
         _ = Value.sending { value in
-            calls.withLock { $0 += 1 }
+            calls.add(1, ordering: .sequentiallyConsistent)
             _ = consume value
         }
-        return calls.withLock { $0 } == 0
+        return calls.load(ordering: .sequentiallyConsistent) == 0
     }
 
     @inlinable
