@@ -287,5 +287,14 @@
 
             #expect(input.conformances == ["Swift.Hashable"])
         }
+
+        @Test
+        func `a stored function type drops trivia and spells an unwrapped optional as optional`() throws {
+            let source = Parser.parse(source: "protocol P { func f(\n_ x: Int! // the input\n) -> Int! }")
+            let declaration = try #require(source.statements.first?.item.as(ProtocolDeclSyntax.self))
+            let function = try #require(declaration.memberBlock.members.first?.decl.as(FunctionDeclSyntax.self))
+
+            #expect(Operation.Signature(function).closure.trimmedDescription == "(Int?) -> Int?")
+        }
     }
 #endif

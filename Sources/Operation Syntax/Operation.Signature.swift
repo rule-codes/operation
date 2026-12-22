@@ -56,7 +56,7 @@
                 let throwsClause = effectSpecifiers?.throwsClause
                 let closureParameters = parameters.enumerated().map { offset, parameter in
                     TupleTypeElementSyntax(
-                        type: parameter.declaration.type,
+                        type: Self.stored(parameter.declaration.type),
                         ellipsis: parameter.declaration.ellipsis,
                         trailingComma: offset == parameters.indices.last ? nil : .commaToken(trailingTrivia: .space)
                     )
@@ -88,7 +88,7 @@
                         parameters: TupleTypeElementListSyntax(closureParameters),
                         rightParen: .rightParenToken(trailingTrivia: .space),
                         effectSpecifiers: typeEffects,
-                        returnClause: ReturnClauseSyntax(arrow: .arrowToken(trailingTrivia: .space), type: output)
+                        returnClause: ReturnClauseSyntax(arrow: .arrowToken(trailingTrivia: .space), type: Self.stored(output))
                     )
                 )
                 self.output = output
@@ -183,6 +183,17 @@
             let isEscaping = stored.count != attributed.attributes.count
             attributed.attributes = stored
             return (stored.isEmpty ? attributed.baseType : TypeSyntax(attributed), convention, isEscaping)
+        }
+
+        private static func stored(_ type: TypeSyntax) -> TypeSyntax {
+            if let unwrapped = type.as(ImplicitlyUnwrappedOptionalTypeSyntax.self) {
+                return TypeSyntax(OptionalTypeSyntax(wrappedType: unwrapped.wrappedType.trimmed))
+            }
+            if var attributed = type.as(AttributedTypeSyntax.self) {
+                attributed.baseType = stored(attributed.baseType)
+                return TypeSyntax(attributed.trimmed)
+            }
+            return type.trimmed
         }
 
         static func escaped(_ name: TokenSyntax) -> TokenSyntax {
