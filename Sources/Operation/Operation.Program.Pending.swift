@@ -4,6 +4,7 @@ extension Operation.Program {
     public struct Pending {
         public let call: Call
         let advance: (Call.Owner) async -> Operation.Program<Call, Output, Failure>
+        let continuation: Operation.Continuation?
 
         public init(
             call: Call,
@@ -11,11 +12,21 @@ extension Operation.Program {
         ) {
             self.call = call
             self.advance = advance
+            self.continuation = nil
         }
     }
 }
 
 extension Operation.Program.Pending {
+    private init<Previous>(
+        call: Call,
+        then: Operation.Program<Call, Previous, Failure>.Pending.Then<Output>
+    ) {
+        self.call = call
+        self.advance = then.run
+        self.continuation = then
+    }
+
     public func run(on owner: Call.Owner) async -> Operation.Program<Call, Output, Failure> {
         await advance(owner)
     }
@@ -23,7 +34,6 @@ extension Operation.Program.Pending {
     public func then<Next>(
         _ transform: @escaping (Output) -> Operation.Program<Call, Next, Failure>
     ) -> Operation.Program<Call, Next, Failure>.Pending {
-        let advance = self.advance
-        return .init(call: call) { owner in await advance(owner).flatMap(transform) }
+        .init(call: call, then: Then<Next>(self, transform))
     }
 }

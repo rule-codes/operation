@@ -46,6 +46,26 @@ extension `Operation Tests`.`A program of calls is a value` {
     }
 
     @Test(.timeLimit(.minutes(1)))
+    func `A long chain of maps runs, and is released without overflowing the stack`() async {
+        var program = Self.add(1)
+        for _ in 0..<100_000 { program = program.map { $0 + 1 } }
+        let outcome = await Operation.Laws.outcome(of: program, on: 10)
+        #expect(outcome.result == .success(100_011))
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `A chain two programs share still runs after one of them is released`() async {
+        var shared = Self.add(1)
+        for _ in 0..<100_000 { shared = shared.map { $0 + 1 } }
+        var first: Program<Int>? = shared.map { $0 * 2 }
+        let second = shared.map { $0 * 3 }
+        first = nil
+        let outcome = await Operation.Laws.outcome(of: second, on: 10)
+        #expect(first == nil)
+        #expect(outcome.result == .success(300_033))
+    }
+
+    @Test(.timeLimit(.minutes(1)))
     func `An operation's facts hold: its name, its return tag, its synchronous run, its injection`() async {
         #expect(Operation.Laws.named(`Operation Tests`.`Operation laws hold for their conformers`.Add.self))
         #expect(Operation.Laws.returning(`Operation Tests`.`Operation laws hold for their conformers`.Add.self))
