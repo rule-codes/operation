@@ -10,8 +10,7 @@
     extension Operation.Derivation {
         public static func peers(
             of analysis: Operation.Analysis,
-            inputAttributes: [AttributeSyntax] = [],
-            inputConformances: [String] = [],
+            input options: Operation.Derivation.Input = Operation.Derivation.Input(),
             conformances: (Operation.Analysis.Symbol) -> [String] = { _ in [] },
             members: (Operation.Analysis.Symbol) -> [DeclSyntax] = { _ in [] }
         ) -> [DeclSyntax] {
@@ -22,8 +21,7 @@
             do throws(Algebra.Shape.Failure) {
                 return try derive(
                     analysis,
-                    inputAttributes: inputAttributes,
-                    inputConformances: inputConformances,
+                    input: options,
                     conformances: conformances,
                     members: members
                 )
@@ -34,8 +32,7 @@
 
         private static func derive(
             _ analysis: Operation.Analysis,
-            inputAttributes: [AttributeSyntax],
-            inputConformances: [String],
+            input options: Operation.Derivation.Input,
             conformances: (Operation.Analysis.Symbol) -> [String],
             members: (Operation.Analysis.Symbol) -> [DeclSyntax]
         ) throws(Algebra.Shape.Failure) -> [DeclSyntax] {
@@ -54,8 +51,8 @@
                         stringLiteral: """
                             \(access)enum \(symbol.name): \(conformance) {
                                 \(access)typealias Owner = \(owner)
-                            \(inputAttributes.map(\.trimmedDescription).joined(separator: "\n"))
-                            \(try input(of: symbol, domain: operation.input, access: access, conformances: inputConformances))
+                            \(options.attributes.map(\.trimmedDescription).joined(separator: "\n"))
+                            \(try input(of: symbol, domain: operation.input, access: access, conformances: options.conformances))
 
                                 \(access)typealias Output = \(symbol.output.trimmedDescription)
                                 \(access)typealias Failure = \(symbol.failure.trimmedDescription)

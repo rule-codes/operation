@@ -44,7 +44,7 @@
             } catch {
                 throw MacroExpansionErrorMessage(error.description)
             }
-            return Operation.Derivation.peers(of: analysis, inputAttributes: input.attributes, inputConformances: input.conformances)
+            return Operation.Derivation.peers(of: analysis, input: input)
         }
     }
 #endif

@@ -8,6 +8,12 @@
         public struct Input {
             public let attributes: [AttributeSyntax]
             public let conformances: [String]
+
+            public init(attributes: [AttributeSyntax] = [], conformances: [String] = []) {
+                self.attributes = attributes
+                self.conformances = conformances
+            }
+
             public init(_ node: AttributeSyntax) throws(Algebra.Shape.Failure) {
                 var conformances: [String] = []
                 if let argument = node.arguments?.as(LabeledExprListSyntax.self)?.first(where: { $0.label?.text == "inputConformances" }) {

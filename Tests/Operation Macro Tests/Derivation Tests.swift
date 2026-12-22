@@ -178,8 +178,7 @@
             )
             let peers = Operation.Derivation.peers(
                 of: try Self.analysis("func a(_ x: Int, _ y: Int)\nfunc b(_ x: Int)"),
-                inputAttributes: input.attributes,
-                inputConformances: input.conformances
+                input: input
             )
 
             #expect(input.conformances == ["Hashable"])

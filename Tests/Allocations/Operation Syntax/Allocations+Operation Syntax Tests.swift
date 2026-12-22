@@ -68,7 +68,7 @@
         @Test
         func `Derivation peers by hand`() {
             Self.record(
-                "Operation.Derivation.peers(of:inputAttributes:inputConformances:conformances:members:)",
+                "Operation.Derivation.peers(of:input:conformances:members:)",
                 expected: 26
             ) {
                 Benchmark.consume(Operation.Derivation.peers(of: Self.analysis).count)
