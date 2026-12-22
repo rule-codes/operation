@@ -53,3 +53,45 @@ extension `Operation Tests`.`A program of calls is a value` {
         #expect(Operation.Laws.injection(`Operation Tests`.`Operation laws hold for their conformers`.Add.self, 7))
     }
 }
+
+extension `Operation Tests` {
+    @Suite
+    struct `A failing call hands its failure on` {
+        struct Refused: Swift::Error, Equatable {}
+
+        struct Step: Operation.Coproduct {
+            typealias Cases = [String]
+            typealias Owner = Int
+
+            let value: Int
+
+            static var cases: [String] { ["step"] }
+
+            static func run(_ owner: Int, _ call: consuming Step) async {}
+        }
+
+        enum Refuse: Operation.Composed, Operation.Synchronous {
+            typealias Input = Int
+            typealias Output = Int
+            typealias Failure = Refused
+            typealias Owner = Int
+            typealias Call = Step
+
+            static func run(_ owner: Int, _ input: consuming Int) throws(Refused) -> Int {
+                throw Refused()
+            }
+
+            static func call(_ input: consuming Int) -> Step { Step(value: input) }
+
+            static func input(from call: consuming Step) -> Int? { call.value }
+        }
+    }
+}
+
+extension `Operation Tests`.`A failing call hands its failure on` {
+    @Test(.timeLimit(.minutes(1)))
+    func `A program fails with what its call threw, traced or not`() async {
+        let program = Operation.Program<Step, Int, Refused>.call(Refuse.self, 1)
+        await #expect(throws: Refused()) { _ = try await program.run(on: 0) }
+    }
+}

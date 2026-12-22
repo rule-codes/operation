@@ -28,13 +28,6 @@ extension Operation.Program.Calling {
         }
     }
 
-    public func then<Next>(
-        _ transform: @escaping (Output) -> Operation.Program<Call, Next, Failure>
-    ) -> Operation.Program<Call, Next, Failure>.Pending {
-        let next = self.next
-        return Operation.Program<Call, Next, Failure>.Calling<Index>(input: input) { next($0).flatMap(transform) }.pending
-    }
-
     public var pending: Operation.Program<Call, Output, Failure>.Pending {
         let calling = self
         return .init(call: call) { owner in await calling.run(on: owner) }

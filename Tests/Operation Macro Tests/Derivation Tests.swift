@@ -241,5 +241,52 @@
             #expect(peers[0].description.contains(#"static let tag = "A""#))
             #expect(peers[1].description.contains(#"static let tag = "B""#))
         }
+
+        private static func signature(_ function: String) throws -> Operation.Signature {
+            let source = Parser.parse(source: "protocol Interface {\n\(function)\n}")
+            let declaration = try #require(source.statements.first?.item.as(ProtocolDeclSyntax.self))
+            return Operation.Signature(try #require(declaration.memberBlock.members.first?.decl.as(FunctionDeclSyntax.self)))
+        }
+
+        @Test
+        func `a symbol states the effects of its function and the words that call it`() throws {
+            let analysis = try Self.analysis("func load(_ id: Int) async throws(Refusal) -> Int\nfunc save() throws\nfunc ping()")
+            let load = analysis.symbols[0]
+
+            #expect(load.effects == " async throws(Refusal)")
+            #expect(load.prefix == "try await ")
+            #expect(analysis.symbols[1].failure.trimmedDescription == "any Swift.Error")
+            #expect(analysis.symbols[2].effects.isEmpty)
+            #expect(analysis.symbols[2].prefix.isEmpty)
+            #expect(analysis.symbols[2].failure.trimmedDescription == "Never")
+            #expect(String(describing: load.algebra).contains("async"))
+        }
+
+        @Test
+        func `a signature gives its selector, its algebra and the call that forwards to its stored closure`() throws {
+            let load = try Self.signature("func load(_ id: inout Int) async throws -> Int")
+            let ignore = try Self.signature("func ignore(_: Int)")
+
+            #expect(load.invocation.trimmedDescription == "try await (self._load_id)(&id)")
+            #expect(String(describing: load.algebra).contains("load(id:)"))
+            #expect(ignore.selector == "ignore(_:)")
+            #expect(ignore.invocation.trimmedDescription.hasPrefix("(self._ignore__)"))
+        }
+
+        @Test
+        func `a tuple of labelled values of one type gives its symbol a label for each`() throws {
+            let peers = Operation.Derivation.peers(of: try Self.analysis("func split(_ x: Int) -> (low: Int, high: Int)"))
+            let symbol = try #require(peers.first).description
+
+            #expect(symbol.contains("case low, high"))
+            #expect(symbol.contains("case .high: output.high"))
+        }
+
+        @Test
+        func `an input conformance may be named through its module`() throws {
+            let input = try Operation.Derivation.Input(Self.attribute(#"@Operations(inputConformances: ["Swift.Hashable"])"#))
+
+            #expect(input.conformances == ["Swift.Hashable"])
+        }
     }
 #endif

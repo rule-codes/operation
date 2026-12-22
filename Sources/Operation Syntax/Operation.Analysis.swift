@@ -25,7 +25,7 @@
                     let base = signature.name.text
                     let isPrimary = base == "callAsFunction"
                     var variant: String?
-                    if counts[base, default: 0] > 1, let first = signature.parameters.first {
+                    if counts[base] != 1, let first = signature.parameters.first {
                         let label = first.label.text
                         variant = "\(label.prefix(1).uppercased())\(label.dropFirst())"
                     }

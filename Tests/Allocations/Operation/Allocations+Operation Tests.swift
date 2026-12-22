@@ -149,12 +149,5 @@
                 Benchmark.consume(await Self.calling.run(on: 3))
             }
         }
-
-        @Test
-        func `Calling then by hand`() {
-            Self.record("Operation.Program.Calling.then(_:)", expected: 2) {
-                Benchmark.consume(Self.calling.then { .done($0 + 1) })
-            }
-        }
     }
 #endif

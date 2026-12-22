@@ -42,7 +42,7 @@
             let access = access(of: analysis.declaration)
             let owner = analysis.owner.trimmedDescription
             var declarations: [DeclSyntax] = []
-            let symbols = Dictionary(analysis.symbols.map { ($0.case, $0) }, uniquingKeysWith: { first, _ in first })
+            let symbols = Dictionary(uniqueKeysWithValues: analysis.symbols.map { ($0.case, $0) })
             for operation in try analysis.algebra.operations {
                 guard let symbol = symbols[operation.name] else {
                     throw Algebra.Shape.Failure("missing Swift representation for operation")
