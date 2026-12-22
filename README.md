@@ -4,6 +4,17 @@ Use this package when each function of an interface should become a type: a symb
 
 Class: atom.
 
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+
+## Install
+
+- `.package(url: "https://github.com/rule-codes/operation", branch: "main")`
+- `.product(name: "Operation", package: "operation")`
+- `.product(name: "Operation Test Support", package: "operation")`
+- `.product(name: "Operation Walk", package: "operation")`
+- `.product(name: "Operation Syntax", package: "operation")`
+- `.product(name: "Operation Macro", package: "operation")`
+
 ## Products
 
 - `Operation` (library)
@@ -35,10 +46,20 @@ Class: atom.
 - `Operation.Composed` (protocol)
 - `Operation.Coproduct` (protocol)
 - `Operation.Labelled` (protocol)
+- `Operation.Named` (protocol)
 - `Operation.Operable` (protocol)
 - `Operation.Parameterized` (protocol)
+- `Operation.Program` (enum)
+- `Operation.Program.Calling` (struct)
+- `Operation.Program.Pending` (struct)
+- `Operation.Return` (enum)
+- `Operation.Return.Nothing` (enum)
+- `Operation.Return.Value` (enum)
+- `Operation.Returning` (protocol)
 - `Operation.Sending` (protocol)
+- `Operation.Step` (protocol)
 - `Operation.Symbol` (protocol)
+- `Operation.Synchronous` (protocol)
 - `Operation.Unary` (protocol)
 
 ### Operation_Macro
@@ -56,6 +77,17 @@ Class: atom.
 - `Operation.Signature.Convention` (enum)
 - `Operation.Signature.Parameter` (struct)
 
+### Operation_Test_Support
+
+- `Operation.Laws` (enum)
+
+### Operation_Walk
+
+- `Operation.Page` (protocol)
+- `Operation.Walk` (enum)
+- `Operation.Walk.Error` (enum)
+- `Operation.Walk.Limit` (struct)
+
 ## Laws
 
 - `Operation.Laws.applying(_:_:)`
@@ -63,14 +95,14 @@ Class: atom.
 - `Operation.Laws.composed(_:_:_:)`
 - `Operation.Laws.coproduct(_:)`
 - `Operation.Laws.equal(_:_:on:)`
+- `Operation.Laws.identity(left:_:on:)`
+- `Operation.Laws.identity(right:on:)`
 - `Operation.Laws.injection(_:_:)`
 - `Operation.Laws.labelled(_:_:)`
-- `Operation.Laws.identity(left:_:on:)`
 - `Operation.Laws.named(_:)`
 - `Operation.Laws.operable(_:_:_:)`
 - `Operation.Laws.parameterized(_:_:)`
 - `Operation.Laws.returning(_:)`
-- `Operation.Laws.identity(right:on:)`
 - `Operation.Laws.sending(_:)`
 - `Operation.Laws.step(_:on:)`
 - `Operation.Laws.symbol(_:_:)`
