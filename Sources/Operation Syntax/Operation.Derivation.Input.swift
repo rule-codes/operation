@@ -1,4 +1,5 @@
 #if Syntax
+    import SwiftParser
     public import SwiftSyntax
     import SwiftSyntaxBuilder
     public import Algebra_Shape_Syntax
@@ -9,9 +10,12 @@
             public let attributes: [AttributeSyntax]
             public let conformances: [String]
 
-            public init(attributes: [AttributeSyntax] = [], conformances: [String] = []) {
+            public var access: String?
+
+            public init(attributes: [AttributeSyntax] = [], conformances: [String] = [], access: String? = nil) {
                 self.attributes = attributes
                 self.conformances = conformances
+                self.access = access
             }
 
             public init(_ node: AttributeSyntax) throws(Algebra.Shape.Failure) {
@@ -21,12 +25,10 @@
                         throw Algebra.Shape.Failure("inputConformances requires an array of literal protocol names")
                     }
                     for element in array.elements {
-                        guard let literal = element.expression.as(StringLiteralExprSyntax.self), literal.segments.count == 1,
-                            let segment = literal.segments.first?.as(StringSegmentSyntax.self)
-                        else {
+                        guard let text = element.expression.as(StringLiteralExprSyntax.self)?.representedLiteralValue else {
                             throw Algebra.Shape.Failure("inputConformances requires literal protocol names")
                         }
-                        let parsed = TypeSyntax(stringLiteral: segment.content.text)
+                        let parsed = TypeSyntax(stringLiteral: text)
                         guard !parsed.hasError, parsed.is(IdentifierTypeSyntax.self) || parsed.is(MemberTypeSyntax.self) else {
                             throw Algebra.Shape.Failure("inputConformances requires protocol type names")
                         }
@@ -38,13 +40,10 @@
                 for argument in node.arguments?.as(LabeledExprListSyntax.self) ?? [] {
                     if argument.label?.text == "inputAttributes" { readingAttributes = true }
                     guard readingAttributes else { continue }
-                    guard let literal = argument.expression.as(StringLiteralExprSyntax.self),
-                        literal.segments.count == 1,
-                        let segment = literal.segments.first?.as(StringSegmentSyntax.self)
-                    else {
+                    guard let text = argument.expression.as(StringLiteralExprSyntax.self)?.representedLiteralValue else {
                         throw Algebra.Shape.Failure("inputAttributes requires literal attribute strings without interpolation")
                     }
-                    let parsed = DeclSyntax(stringLiteral: segment.content.text + "\nstruct _Input {}")
+                    let parsed = DeclSyntax(stringLiteral: text + "\nstruct _Input {}")
                     guard !parsed.hasError, let structure = parsed.as(StructDeclSyntax.self),
                         structure.name.text == "_Input", structure.memberBlock.members.isEmpty,
                         structure.modifiers.isEmpty, !structure.attributes.isEmpty,
@@ -56,6 +55,7 @@
                 }
                 self.attributes = attributes
                 self.conformances = conformances
+                access = nil
             }
         }
     }

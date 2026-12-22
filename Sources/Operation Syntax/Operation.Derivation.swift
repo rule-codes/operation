@@ -36,7 +36,8 @@
             conformances: (Operation.Analysis.Symbol) -> [String],
             members: (Operation.Analysis.Symbol) -> [DeclSyntax]
         ) throws(Algebra.Shape.Failure) -> [DeclSyntax] {
-            let access = access(of: analysis.declaration)
+            let declared = access(of: analysis.declaration)
+            let access = declared.isEmpty ? options.access.map { "\($0) " } ?? "" : declared
             let owner = analysis.owner.trimmedDescription
             var declarations: [DeclSyntax] = []
             let symbols = Dictionary(uniqueKeysWithValues: analysis.symbols.map { ($0.case, $0) })
@@ -49,7 +50,7 @@
                 declarations.append(
                     DeclSyntax(
                         stringLiteral: """
-                            \(access)enum \(symbol.name): \(conformance) {
+                            \(declared)enum \(symbol.name): \(conformance) {
                                 \(access)typealias Owner = \(owner)
                             \(options.attributes.map(\.trimmedDescription).joined(separator: "\n"))
                             \(try input(of: symbol, domain: operation.input, access: access, conformances: options.conformances))
@@ -70,7 +71,7 @@
 
         private static func labels(of symbol: Operation.Analysis.Symbol) -> (labels: [String], value: String)? {
             guard let tuple = symbol.output.as(TupleTypeSyntax.self), let value = tuple.elements.first?.type.trimmedDescription else { return nil }
-            let labels = tuple.elements.compactMap { $0.firstName?.text }
+            let labels = tuple.elements.compactMap { $0.firstName.map { Operation.Signature.escaped($0).text } }
             guard labels.count == tuple.elements.count, tuple.elements.allSatisfy({ $0.type.trimmedDescription == value }) else { return nil }
             return (labels, value)
         }
@@ -101,13 +102,13 @@
 
                     \(symbol.inputs[0].parameter.name.text == "fieldValue" ? "" : "\(access)var fieldValue: \(symbol.inputs[0].type.trimmedDescription) { \(symbol.inputs[0].parameter.name.text) }")
 
-                    \(access)subscript<Member>(dynamicMember keyPath: Swift.KeyPath<\(symbol.inputs[0].type.trimmedDescription), Member>) -> Member {
-                        \(symbol.inputs[0].parameter.name.text)[keyPath: keyPath]
+                    \(access)subscript<_Member>(dynamicMember keyPath: Swift.KeyPath<\(symbol.inputs[0].type.trimmedDescription), _Member>) -> _Member {
+                        self.\(symbol.inputs[0].parameter.name.text)[keyPath: keyPath]
                     }
 
-                    \(access)subscript<Member>(dynamicMember keyPath: Swift.WritableKeyPath<\(symbol.inputs[0].type.trimmedDescription), Member>) -> Member {
-                        get { \(symbol.inputs[0].parameter.name.text)[keyPath: keyPath] }
-                        set { \(symbol.inputs[0].parameter.name.text)[keyPath: keyPath] = newValue }
+                    \(access)subscript<_Member>(dynamicMember keyPath: Swift.WritableKeyPath<\(symbol.inputs[0].type.trimmedDescription), _Member>) -> _Member {
+                        get { self.\(symbol.inputs[0].parameter.name.text)[keyPath: keyPath] }
+                        set { self.\(symbol.inputs[0].parameter.name.text)[keyPath: keyPath] = newValue }
                     }
                 """
                 : ""
@@ -148,13 +149,19 @@
                         throw Algebra.Shape.Failure("missing Swift representation for input")
                     }
                     let declaration = input.parameter.declaration
-                    let label = declaration.firstName.tokenKind == .wildcard ? "_" : declaration.firstName.text
+                    let spelled = declaration.firstName.text
+                    let name = input.parameter.name.text
+                    let label =
+                        declaration.firstName.tokenKind == .wildcard
+                        ? "_"
+                        : (spelled == name.filter { $0 != "`" } ? name : spelled)
                     let type = input.type.trimmedDescription
                     return .init(
                         input.parameter.name.text,
                         type: type,
                         label: label,
-                        argument: input.parameter.transfers ? "consuming \(type)" : type
+                        argument: (input.parameter.transfers ? "consuming " : "")
+                            + (input.parameter.isEscaping ? "@escaping " : "") + type
                     )
                 }
                 let fields = record.declarations(access: access).joined(separator: "\n")
@@ -166,7 +173,7 @@
                     let local = symbol.inputs[0].parameter.name.text
                     unary = """
 
-                            \(access)init(_ field: \(symbol.inputs[0].type.trimmedDescription)) {
+                            \(access)init(_ field: \(symbol.inputs[0].parameter.isEscaping ? "@escaping " : "")\(symbol.inputs[0].type.trimmedDescription)) {
                                 self.\(local) = field
                             }
                         """
@@ -187,7 +194,11 @@
         }
 
         public static func access(of declaration: ProtocolDeclSyntax) -> String {
-            for modifier in declaration.modifiers {
+            access(among: declaration.modifiers)
+        }
+
+        public static func access(among modifiers: DeclModifierListSyntax) -> String {
+            for modifier in modifiers {
                 switch modifier.name.tokenKind {
                 case .keyword(.public), .keyword(.package), .keyword(.fileprivate):
                     return "\(modifier.name.text) "

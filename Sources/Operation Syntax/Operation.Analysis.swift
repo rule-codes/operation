@@ -19,22 +19,28 @@
                 self.declaration = declaration
                 self.owner = owner
                 let functions = declaration.memberBlock.members.compactMap { $0.decl.as(FunctionDeclSyntax.self) }
+                let conditional = declaration.memberBlock.members.compactMap { $0.decl.as(IfConfigDeclSyntax.self) }
+                    .filter(Self.declaresFunction)
                 let signatures = functions.map(Signature.init)
                 let counts = Dictionary(grouping: signatures, by: \.name.text).mapValues(\.count)
                 let names = signatures.map { signature -> (name: String, variant: String?, isPrimary: Bool) in
-                    let base = signature.name.text
+                    var base = signature.name.text
                     let isPrimary = base == "callAsFunction"
                     var variant: String?
                     if counts[base] != 1, let first = signature.parameters.first {
-                        let label = first.label.text
+                        let label = first.label.text.filter { $0 != "`" }
                         variant = "\(label.prefix(1).uppercased())\(label.dropFirst())"
+                        base = base.filter { $0 != "`" }
                     }
                     let stem = isPrimary ? "Run" : "\(base.prefix(1).uppercased())\(base.dropFirst())"
                     let name = isPrimary ? (variant ?? stem) : "\(stem)\(variant ?? "")"
                     return (name, variant, isPrimary)
                 }
                 let qualify = DomainQualifier(owner: owner, names: shadowed.union(Self.derived).union(names.map(\.name)))
-                var reasons: [String] = []
+                var reasons: [String] = conditional.map { _ in
+                    "`\(declaration.name.text)` declares operations inside `#if`, which a macro cannot evaluate; declare them outside it"
+                }
+                let symbolNames = Set(names.map(\.name))
                 symbols = zip(signatures, names).map { signature, naming in
                     if signature.declaration.genericParameterClause != nil {
                         reasons.append("`\(signature.selector)` is generic; \(Self.monomorphic)")
@@ -54,6 +60,7 @@
                         failure: signature.failure.map(qualify.rewrite)
                             ?? TypeSyntax(stringLiteral: signature.isUntypedThrows ? "any Swift.Error" : "Never"),
                         refusals: signature.parameters.compactMap { Self.refusal(of: $0, in: signature) }
+                            + Self.refusals(of: signature, named: naming.name, owner: owner, symbols: symbolNames)
                     )
                 }
                 diagnostics = reasons
@@ -70,15 +77,96 @@
             if parameter.isInout {
                 return "`\(signature.selector)` has an inout parameter; an operation's input is an owned value, not a state transition"
             }
-            let type = parameter.type.as(AttributedTypeSyntax.self)?.baseType ?? parameter.type
-            let qualified = type.as(MemberTypeSyntax.self).flatMap { member in
-                member.baseType.as(IdentifierTypeSyntax.self)?.name.text == "Swift" ? member.name.text : nil
+            if parameter.convention == .unsupported {
+                return "`\(signature.selector)` has a parameter specifier, such as `isolated`, that an operation's input cannot keep"
             }
+            if parameter.name.tokenKind == .wildcard {
+                return "`\(signature.selector)` has an unnamed parameter; an operation's input stores each parameter under its name"
+            }
+            let attributed = parameter.type.as(AttributedTypeSyntax.self)
+            let type = attributed?.baseType ?? parameter.type
+            if attributed?.attributes.contains(where: { $0.as(AttributeSyntax.self)?.attributeName.trimmedDescription == "autoclosure" }) == true {
+                return "`\(signature.selector)` takes an `@autoclosure`; an operation's input stores a value, so take the closure itself"
+            }
+            if !parameter.isEscaping, Self.unwrapped(type).is(FunctionTypeSyntax.self) {
+                return "`\(signature.selector)` takes a closure that is not `@escaping`; an operation's input stores it"
+            }
+            let qualified =
+                type.as(MemberTypeSyntax.self).flatMap { member in
+                    member.baseType.as(IdentifierTypeSyntax.self)?.name.text == "Swift" ? member.name.text : nil
+                }
+                ?? type.as(IdentifierTypeSyntax.self).flatMap { identifier in
+                    identifier.moduleSelector?.moduleName.text == "Swift" ? identifier.name.text : nil
+                }
             if let qualified, nonescapable.contains(qualified) {
                 return "`\(signature.selector)` takes a `\(parameter.type.trimmedDescription)`, which is nonescapable; an operation's input is an owned value"
             }
             return nil
         }
+
+        static func refusals(
+            of signature: Operation.Signature,
+            named name: String,
+            owner: TypeSyntax,
+            symbols: Set<String>
+        ) -> [String] {
+            var reasons: [String] = []
+            if signature.isRethrowing {
+                reasons.append("`\(signature.selector)` is `rethrows`; an operation's input stores the closure, so state its failure")
+            }
+            if reserved.contains(name) {
+                reasons.append("`\(signature.selector)` would be the symbol `\(name)`, a name Swift reserves; rename the operation")
+            }
+            if owner.firstToken(viewMode: .sourceAccurate)?.text == name {
+                reasons.append("`\(signature.selector)` would be the symbol `\(name)`, which hides the type that holds it; rename the operation")
+            }
+            let parameters = signature.parameters.map(\.type)
+            let types = parameters + [signature.output] + (signature.failure.map { [$0] } ?? [])
+            if types.contains(where: { $0.tokens(viewMode: .sourceAccurate).contains { $0.tokenKind == .keyword(.Self) } }) {
+                reasons.append("`\(signature.selector)` refers to `Self`, which would mean the symbol; write the type")
+            }
+            var captured = symbols.union(["Owner"])
+            if let tuple = signature.output.as(TupleTypeSyntax.self), tuple.elements.first?.firstName != nil {
+                captured.formUnion(["Label", "Value"])
+            }
+            var bare = types.flatMap { Self.bareNames(in: Syntax($0)) }.filter(captured.contains)
+            if !signature.parameters.contains(where: \.transfers) {
+                bare += parameters.flatMap { Self.bareNames(in: Syntax($0)) }.filter { $0 == "Parameters" }
+            }
+            for type in Set(bare).sorted() {
+                reasons.append(
+                    "`\(signature.selector)` names `\(type)`, which the symbols also declare; write it with its module or enclosing type"
+                )
+            }
+            return reasons
+        }
+
+        static func bareNames(in node: Syntax) -> [String] {
+            if let identifier = node.as(IdentifierTypeSyntax.self), identifier.moduleSelector == nil {
+                let arguments = identifier.genericArgumentClause.map { clause in
+                    identifier.name.text == "Application" ? [] : bareNames(in: Syntax(clause))
+                }
+                return [identifier.name.text] + (arguments ?? [])
+            }
+            if let member = node.as(MemberTypeSyntax.self) {
+                guard member.name.text != "Application" else { return [] }
+                return member.genericArgumentClause.map { bareNames(in: Syntax($0)) } ?? []
+            }
+            return node.children(viewMode: .sourceAccurate).flatMap(bareNames)
+        }
+
+        static func unwrapped(_ type: TypeSyntax) -> TypeSyntax {
+            if let tuple = type.as(TupleTypeSyntax.self), tuple.elements.count == 1, let only = tuple.elements.first {
+                return unwrapped(only.type)
+            }
+            return type
+        }
+
+        static func declaresFunction(_ conditional: IfConfigDeclSyntax) -> Bool {
+            conditional.tokens(viewMode: .sourceAccurate).contains { $0.tokenKind == .keyword(.func) }
+        }
+
+        static let reserved: Set<String> = ["Any", "Protocol", "Self", "Type"]
 
         static let monomorphic =
             "an operation's input is one value. Declare the operation over one type and write the generic function in an extension that calls it"

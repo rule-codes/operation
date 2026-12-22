@@ -72,6 +72,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Operation"),
                 .product(name: "Algebra Shape Syntax", package: "algebra", condition: .when(traits: ["Syntax"])),
+                .product(name: "SwiftParser", package: "swift-syntax", condition: .when(traits: ["Syntax"])),
                 .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Syntax"])),
                 .product(name: "SwiftSyntaxBuilder", package: "swift-syntax", condition: .when(traits: ["Syntax"])),
             ]

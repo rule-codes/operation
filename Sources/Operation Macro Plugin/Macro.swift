@@ -38,11 +38,19 @@
                     "@Operations cannot read every operation: \(diagnostics.joined(separator: "; "))."
                 )
             }
-            let input: Operation.Derivation.Input
+            var input: Operation.Derivation.Input
             do throws(Algebra.Shape.Failure) {
                 input = try Operation.Derivation.Input(node)
             } catch {
                 throw MacroExpansionErrorMessage(error.description)
+            }
+            let stated = declaration.modifiers.contains {
+                [.keyword(.public), .keyword(.package), .keyword(.internal), .keyword(.fileprivate), .keyword(.private)]
+                    .contains($0.name.tokenKind)
+            }
+            if !stated, let enclosing = context.lexicalContext.first?.as(ExtensionDeclSyntax.self) {
+                let access = Operation.Derivation.access(among: enclosing.modifiers)
+                input.access = access.isEmpty ? nil : String(access.dropLast())
             }
             return Operation.Derivation.peers(of: analysis, input: input)
         }

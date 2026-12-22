@@ -10,14 +10,4 @@
             case unsupported
         }
     }
-
-    extension Operation.Signature.Convention {
-        var isBorrowing: Bool {
-            if case .borrowing = self { true } else { false }
-        }
-
-        var isInout: Bool {
-            if case .inout = self { true } else { false }
-        }
-    }
 #endif

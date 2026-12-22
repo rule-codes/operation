@@ -10,6 +10,8 @@
             public let type: TypeSyntax
 
             public let convention: Convention
+
+            public let isEscaping: Bool
             public let forwarding: ExprSyntax
 
             public let owned: ExprSyntax

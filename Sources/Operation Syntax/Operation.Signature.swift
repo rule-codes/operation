@@ -1,4 +1,5 @@
 #if Syntax
+    import SwiftParser
     public import SwiftSyntax
     public import Algebra_Shape_Syntax
 
@@ -25,17 +26,20 @@
             public init(_ declaration: FunctionDeclSyntax) {
                 let parameters = declaration.signature.parameterClause.parameters.map { parameter in
                     let value = Self.value(of: parameter)
-                    let name = parameter.secondName ?? parameter.firstName
+                    let name = Self.escaped(parameter.secondName ?? parameter.firstName)
                     let reference = DeclReferenceExprSyntax(baseName: name)
                     return Parameter(
                         declaration: parameter,
                         name: name,
-                        type: value.type,
+                        type: parameter.ellipsis == nil
+                            ? value.type
+                            : TypeSyntax(ArrayTypeSyntax(element: value.type)),
                         convention: value.convention,
-                        forwarding: value.convention.isInout
+                        isEscaping: value.isEscaping,
+                        forwarding: value.convention == .inout
                             ? ExprSyntax(InOutExprSyntax(expression: reference))
                             : ExprSyntax(reference),
-                        owned: value.convention.isBorrowing
+                        owned: value.convention == .borrowing
                             ? ExprSyntax(
                                 CopyExprSyntax(
                                     copyKeyword: .keyword(.copy, trailingTrivia: .space),
@@ -53,6 +57,7 @@
                 let closureParameters = parameters.enumerated().map { offset, parameter in
                     TupleTypeElementSyntax(
                         type: parameter.declaration.type,
+                        ellipsis: parameter.declaration.ellipsis,
                         trailingComma: offset == parameters.indices.last ? nil : .commaToken(trailingTrivia: .space)
                     )
                 }
@@ -69,12 +74,13 @@
                         ? (parameter.secondName ?? parameter.firstName).text
                         : parameter.firstName.text
                 }
-                let outputSpelling = output.trimmedDescription
 
                 self.declaration = declaration
                 name = declaration.name
                 selector = "\(declaration.name.text)(\(labels.map { "\($0):" }.joined()))"
-                mangled = ([declaration.name.text] + labels).joined(separator: "_")
+                mangled = ([declaration.name.text] + labels)
+                    .map { $0 == "_" ? $0 : $0.split(separator: "_", omittingEmptySubsequences: false).joined(separator: "__") }
+                    .joined(separator: "_")
                 storage = mangled
                 self.parameters = parameters
                 closure = TypeSyntax(
@@ -86,7 +92,7 @@
                     )
                 )
                 self.output = output
-                isVoid = outputSpelling == "Void" || outputSpelling == "()"
+                isVoid = Self.isVoid(output)
                 failure = throwsClause?.type
                 isUntypedThrows = throwsClause != nil && throwsClause?.type == nil
                 isRethrowing = throwsClause?.throwsSpecifier.tokenKind == .keyword(.rethrows)
@@ -143,9 +149,9 @@
 
         private static func value(
             of parameter: FunctionParameterSyntax
-        ) -> (type: TypeSyntax, convention: Convention) {
+        ) -> (type: TypeSyntax, convention: Convention, isEscaping: Bool) {
             guard var attributed = parameter.type.as(AttributedTypeSyntax.self) else {
-                return (parameter.type, .value)
+                return (parameter.type, .value, false)
             }
             var convention = Convention.value
             for specifier in attributed.specifiers {
@@ -171,7 +177,28 @@
                 }
             }
             attributed.specifiers = []
-            return (TypeSyntax(attributed), convention)
+            let stored = attributed.attributes.filter {
+                $0.as(AttributeSyntax.self)?.attributeName.trimmedDescription != "escaping"
+            }
+            let isEscaping = stored.count != attributed.attributes.count
+            attributed.attributes = stored
+            return (stored.isEmpty ? attributed.baseType : TypeSyntax(attributed), convention, isEscaping)
+        }
+
+        static func escaped(_ name: TokenSyntax) -> TokenSyntax {
+            guard name.tokenKind != .wildcard, !name.text.isValidSwiftIdentifier(for: .variableName) else { return name }
+            return .identifier("`\(name.text)`")
+        }
+
+        private static func isVoid(_ type: TypeSyntax) -> Bool {
+            if let tuple = type.as(TupleTypeSyntax.self) {
+                guard let only = tuple.elements.first else { return true }
+                return tuple.elements.count == 1 && only.firstName == nil && isVoid(only.type)
+            }
+            if let member = type.as(MemberTypeSyntax.self) {
+                return member.name.text == "Void" && member.baseType.trimmedDescription == "Swift"
+            }
+            return type.as(IdentifierTypeSyntax.self)?.name.text == "Void"
         }
     }
 #endif
