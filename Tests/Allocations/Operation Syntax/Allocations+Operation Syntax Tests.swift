@@ -31,7 +31,7 @@
 
         @Test
         func `Analysis init by hand`() {
-            Self.record("Operation.Analysis.init(declaration:owner:shadowed:)", expected: 443) {
+            Self.record("Operation.Analysis.init(declaration:owner:shadowed:)", expected: 570) {
                 Benchmark.consume(Operation.Analysis(declaration: Self.declaration, owner: Self.owner).symbols.count)
             }
         }

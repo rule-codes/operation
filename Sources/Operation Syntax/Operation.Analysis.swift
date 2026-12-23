@@ -129,9 +129,13 @@
             if let tuple = signature.output.as(TupleTypeSyntax.self), tuple.elements.first?.firstName != nil {
                 captured.formUnion(["Label", "Value"])
             }
-            var bare = types.flatMap { Self.bareNames(in: Syntax($0)) }.filter(captured.contains)
+            var bare: [String] = []
+            for type in types { Self.collectBareNames(in: Syntax(type), into: &bare) }
+            bare.removeAll { !captured.contains($0) }
             if !signature.parameters.contains(where: \.transfers) {
-                bare += parameters.flatMap { Self.bareNames(in: Syntax($0)) }.filter { $0 == "Parameters" }
+                var inParameters: [String] = []
+                for type in parameters { Self.collectBareNames(in: Syntax(type), into: &inParameters) }
+                bare += inParameters.filter { $0 == "Parameters" }
             }
             for type in Set(bare).sorted() {
                 reasons.append(
@@ -141,18 +145,18 @@
             return reasons
         }
 
-        static func bareNames(in node: Syntax) -> [String] {
+        static func collectBareNames(in node: Syntax, into names: inout [String]) {
             if let identifier = node.as(IdentifierTypeSyntax.self), identifier.moduleSelector == nil {
-                let arguments = identifier.genericArgumentClause.map { clause in
-                    identifier.name.text == "Application" ? [] : bareNames(in: Syntax(clause))
+                names.append(identifier.name.text)
+                if let clause = identifier.genericArgumentClause, identifier.name.text != "Application" {
+                    collectBareNames(in: Syntax(clause), into: &names)
                 }
-                return [identifier.name.text] + (arguments ?? [])
+            } else if let member = node.as(MemberTypeSyntax.self) {
+                guard member.name.text != "Application", let clause = member.genericArgumentClause else { return }
+                collectBareNames(in: Syntax(clause), into: &names)
+            } else {
+                for child in node.children(viewMode: .sourceAccurate) { collectBareNames(in: child, into: &names) }
             }
-            if let member = node.as(MemberTypeSyntax.self) {
-                guard member.name.text != "Application" else { return [] }
-                return member.genericArgumentClause.map { bareNames(in: Syntax($0)) } ?? []
-            }
-            return node.children(viewMode: .sourceAccurate).flatMap(bareNames)
         }
 
         static func unwrapped(_ type: TypeSyntax) -> TypeSyntax {

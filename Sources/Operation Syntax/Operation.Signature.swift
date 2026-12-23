@@ -193,7 +193,7 @@
                 attributed.baseType = stored(attributed.baseType)
                 return TypeSyntax(attributed.trimmed)
             }
-            return type.trimmed
+            return type.leadingTrivia.isEmpty && type.trailingTrivia.isEmpty ? type : type.trimmed
         }
 
         static func escaped(_ name: TokenSyntax) -> TokenSyntax {
