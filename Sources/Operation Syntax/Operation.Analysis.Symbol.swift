@@ -37,20 +37,14 @@
             "\(transfers ? "consuming " : "")\(input(owner: owner))"
         }
 
-        public var construction: String {
-            inputs.map { input in
-                let declaration = input.parameter.declaration
-                let label = declaration.firstName.tokenKind == .wildcard ? "" : "\(declaration.firstName.text): "
-                return "\(label)\(input.parameter.owned.trimmedDescription)"
-            }.joined(separator: ", ")
-        }
+        public var construction: String { signature.construction }
 
         public var effects: String {
             signature.effects.map { " \($0.trimmedDescription)" } ?? ""
         }
 
         public var prefix: String {
-            (signature.effects?.throwsClause != nil ? "try " : "")
+            (signature.isThrowing ? "try " : "")
                 + (signature.effects?.asyncSpecifier != nil ? "await " : "")
         }
     }

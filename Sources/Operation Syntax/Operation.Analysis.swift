@@ -14,7 +14,8 @@
             public init(
                 declaration: ProtocolDeclSyntax,
                 owner: TypeSyntax,
-                shadowed: Set<String> = []
+                shadowed: Set<String> = [],
+                derived: [String] = Operation.Analysis.derived
             ) {
                 self.declaration = declaration
                 self.owner = owner
@@ -36,7 +37,7 @@
                     let name = isPrimary ? (variant ?? stem) : "\(stem)\(variant ?? "")"
                     return (name, variant, isPrimary)
                 }
-                let qualify = DomainQualifier(owner: owner, names: shadowed.union(Self.derived).union(names.map(\.name)))
+                let qualify = DomainQualifier(owner: owner, names: shadowed.union(derived).union(names.map(\.name)))
                 var reasons: [String] = conditional.map { _ in
                     "`\(declaration.name.text)` declares operations inside `#if`, which a macro cannot evaluate; declare them outside it"
                 }
@@ -56,7 +57,7 @@
                         variant: naming.variant,
                         isPrimary: naming.isPrimary,
                         inputs: signature.parameters.map { Symbol.Input(parameter: $0, type: qualify.rewrite($0.type)) },
-                        output: qualify.rewrite(signature.output),
+                        output: qualify.rewrite(Operation.Signature.optional(signature.output)),
                         failure: signature.failure.map(qualify.rewrite)
                             ?? TypeSyntax(stringLiteral: signature.isUntypedThrows ? "any Swift.Error" : "Never"),
                         refusals: signature.parameters.compactMap { Self.refusal(of: $0, in: signature) }
@@ -114,7 +115,7 @@
             if signature.isRethrowing {
                 reasons.append("`\(signature.selector)` is `rethrows`; an operation's input stores the closure, so state its failure")
             }
-            if reserved.contains(name) {
+            if reserved.contains(name.filter { $0 != "`" }) {
                 reasons.append("`\(signature.selector)` would be the symbol `\(name)`, a name Swift reserves; rename the operation")
             }
             if owner.firstToken(viewMode: .sourceAccurate)?.text == name {

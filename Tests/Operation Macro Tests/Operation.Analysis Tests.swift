@@ -46,6 +46,36 @@
         }
 
         @Test
+        func `a name that opens an expression is forwarded in backticks`() throws {
+            let analysis = try Self.analysis("func put(_ await: Int, _ consume: Int)")
+            #expect(analysis.symbols.first?.construction == "`await`, `consume`")
+        }
+
+        @Test
+        func `a keyword label needs no backticks where it is called`() throws {
+            let analysis = try Self.analysis("func f(`for`: Int)")
+            #expect(analysis.symbols.first?.construction == "for: `for`")
+        }
+
+        @Test
+        func `a reserved name written in backticks is refused`() throws {
+            #expect(try Self.reasons("func `Type`(_ x: Int)").contains { $0.contains("a name Swift reserves") })
+        }
+
+        @Test
+        func `an implicitly unwrapped optional is stored as an optional`() throws {
+            let symbol = try #require(try Self.analysis("func f(_ x: Int!) -> Int!").symbols.first)
+            #expect(symbol.output.trimmedDescription == "Int?")
+            #expect(symbol.inputs.first?.type.trimmedDescription == "Int?")
+        }
+
+        @Test
+        func `an operation that throws Never is called without try`() throws {
+            let symbol = try #require(try Self.analysis("func f() async throws(Never)").symbols.first)
+            #expect(symbol.prefix == "await ")
+        }
+
+        @Test
         func `closures, variadics and keyword names are stored`() {
             var count = 0
             let run = Stored.Run.Input(action: {})

@@ -12,7 +12,8 @@
             of analysis: Operation.Analysis,
             input options: Operation.Derivation.Input = Operation.Derivation.Input(),
             conformances: (Operation.Analysis.Symbol) -> [String] = { _ in [] },
-            members: (Operation.Analysis.Symbol) -> [DeclSyntax] = { _ in [] }
+            members: (Operation.Analysis.Symbol) -> [DeclSyntax] = { _ in [] },
+            modifier: String? = nil
         ) -> [DeclSyntax] {
             let reasons = analysis.diagnostics + Self.diagnostics(of: analysis)
             guard reasons.isEmpty else {
@@ -23,7 +24,8 @@
                     analysis,
                     input: options,
                     conformances: conformances,
-                    members: members
+                    members: members,
+                    modifier: modifier
                 )
             } catch {
                 return [DeclSyntax(stringLiteral: "#error(\(String(reflecting: String(describing: error))))")]
@@ -34,7 +36,8 @@
             _ analysis: Operation.Analysis,
             input options: Operation.Derivation.Input,
             conformances: (Operation.Analysis.Symbol) -> [String],
-            members: (Operation.Analysis.Symbol) -> [DeclSyntax]
+            members: (Operation.Analysis.Symbol) -> [DeclSyntax],
+            modifier: String?
         ) throws(Algebra.Shape.Failure) -> [DeclSyntax] {
             let declared = access(of: analysis.declaration)
             let access = declared.isEmpty ? options.access.map { "\($0) " } ?? "" : declared
@@ -50,7 +53,7 @@
                 declarations.append(
                     DeclSyntax(
                         stringLiteral: """
-                            \(declared)enum \(symbol.name): \(conformance) {
+                            \(modifier ?? declared)enum \(symbol.name): \(conformance) {
                                 \(access)typealias Owner = \(owner)
                             \(options.attributes.map(\.trimmedDescription).joined(separator: "\n"))
                             \(try input(of: symbol, domain: operation.input, access: access, conformances: options.conformances))
@@ -100,7 +103,7 @@
                 symbol.inputs.count == 1 && !symbol.transfers
                 ? """
 
-                    \(symbol.inputs[0].parameter.name.text == "fieldValue" ? "" : "\(access)var fieldValue: \(symbol.inputs[0].type.trimmedDescription) { \(symbol.inputs[0].parameter.name.text) }")
+                    \(symbol.inputs[0].parameter.name.text == "fieldValue" ? "" : "\(access)var fieldValue: \(symbol.inputs[0].type.trimmedDescription) { self.\(symbol.inputs[0].parameter.name.text) }")
 
                     \(access)subscript<_Member>(dynamicMember keyPath: Swift.KeyPath<\(symbol.inputs[0].type.trimmedDescription), _Member>) -> _Member {
                         self.\(symbol.inputs[0].parameter.name.text)[keyPath: keyPath]
@@ -133,7 +136,7 @@
                     }
 
                     \(access)var parameters: Parameters {
-                        \(names.reduce("()") { "(\($0), \($1))" })
+                        \(names.reduce("()") { "(\($0), self.\($1))" })
                     }
                 """
             let header =

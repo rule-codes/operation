@@ -112,6 +112,27 @@
 
         public var effects: FunctionEffectSpecifiersSyntax? { declaration.signature.effectSpecifiers }
 
+        public static func label(_ name: TokenSyntax) -> String {
+            let text = name.text
+            guard text.first == "`" else { return text }
+            let inner = String(text.dropFirst().dropLast())
+            let plain = inner.allSatisfy { $0.isLetter || $0.isNumber || $0 == "_" }
+            return plain && !["inout", "let", "var"].contains(inner) ? inner : text
+        }
+
+        public var construction: String {
+            parameters.map { parameter in
+                let first = parameter.declaration.firstName
+                let label = first.tokenKind == .wildcard ? "" : "\(Self.label(first)): "
+                return "\(label)\(parameter.owned.trimmedDescription)"
+            }.joined(separator: ", ")
+        }
+
+        public var isThrowing: Bool {
+            guard effects?.throwsClause != nil else { return false }
+            return failure?.trimmedDescription != "Never" && failure?.trimmedDescription != "Swift.Never"
+        }
+
         public var invocation: ExprSyntax {
             let member = MemberAccessExprSyntax(
                 base: DeclReferenceExprSyntax(baseName: .keyword(.self)),
@@ -139,7 +160,7 @@
                     AwaitExprSyntax(awaitKeyword: .keyword(.await, trailingTrivia: .space), expression: invocation)
                 )
             }
-            if effects?.throwsClause != nil {
+            if isThrowing {
                 invocation = ExprSyntax(
                     TryExprSyntax(tryKeyword: .keyword(.try, trailingTrivia: .space), expression: invocation)
                 )
@@ -151,7 +172,7 @@
             of parameter: FunctionParameterSyntax
         ) -> (type: TypeSyntax, convention: Convention, isEscaping: Bool) {
             guard var attributed = parameter.type.as(AttributedTypeSyntax.self) else {
-                return (parameter.type, .value, false)
+                return (optional(parameter.type), .value, false)
             }
             var convention = Convention.value
             for specifier in attributed.specifiers {
@@ -196,8 +217,17 @@
             return type.leadingTrivia.isEmpty && type.trailingTrivia.isEmpty ? type : type.trimmed
         }
 
+        static func optional(_ type: TypeSyntax) -> TypeSyntax {
+            guard let unwrapped = type.as(ImplicitlyUnwrappedOptionalTypeSyntax.self) else { return type }
+            return TypeSyntax(OptionalTypeSyntax(wrappedType: unwrapped.wrappedType.trimmed))
+        }
+
+        static let contextual: Set<String> = ["await", "consume", "copy", "discard", "each", "unsafe"]
+
         static func escaped(_ name: TokenSyntax) -> TokenSyntax {
-            guard name.tokenKind != .wildcard, !name.text.isValidSwiftIdentifier(for: .variableName) else { return name }
+            guard name.tokenKind != .wildcard, name.text.first != "`",
+                contextual.contains(name.text) || !name.text.isValidSwiftIdentifier(for: .variableName)
+            else { return name }
             return .identifier("`\(name.text)`")
         }
 
