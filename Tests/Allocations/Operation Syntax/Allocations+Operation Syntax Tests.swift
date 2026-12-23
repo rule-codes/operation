@@ -31,7 +31,7 @@
 
         @Test
         func `Analysis init by hand`() {
-            Self.record("Operation.Analysis.init(declaration:owner:shadowed:)", expected: 570) {
+            Self.record("Operation.Analysis.init(declaration:owner:shadowed:derived:)", expected: 570) {
                 Benchmark.consume(Operation.Analysis(declaration: Self.declaration, owner: Self.owner).symbols.count)
             }
         }
@@ -68,7 +68,7 @@
         @Test
         func `Derivation peers by hand`() {
             Self.record(
-                "Operation.Derivation.peers(of:input:conformances:members:)",
+                "Operation.Derivation.peers(of:input:conformances:members:modifier:)",
                 expected: 26
             ) {
                 Benchmark.consume(Operation.Derivation.peers(of: Self.analysis).count)

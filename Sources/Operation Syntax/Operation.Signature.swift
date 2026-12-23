@@ -130,7 +130,13 @@
 
         public var isThrowing: Bool {
             guard effects?.throwsClause != nil else { return false }
-            return failure?.trimmedDescription != "Never" && failure?.trimmedDescription != "Swift.Never"
+            if let name = failure?.as(IdentifierTypeSyntax.self) {
+                return name.genericArgumentClause != nil || name.name.text != "Never"
+            }
+            if let member = failure?.as(MemberTypeSyntax.self), member.genericArgumentClause == nil {
+                return member.name.text != "Never" || member.baseType.as(IdentifierTypeSyntax.self)?.name.text != "Swift"
+            }
+            return true
         }
 
         public var invocation: ExprSyntax {
