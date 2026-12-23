@@ -38,4 +38,6 @@
             if case .inout = convention { true } else { false }
         }
     }
+
+    extension Operation.Signature.Parameter: Swift.Sendable {}
 #endif

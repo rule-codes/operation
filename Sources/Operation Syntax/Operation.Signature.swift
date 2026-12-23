@@ -242,4 +242,6 @@
             return type.as(IdentifierTypeSyntax.self)?.name.text == "Void"
         }
     }
+
+    extension Operation.Signature: Swift.Sendable {}
 #endif

@@ -10,4 +10,6 @@
             case unsupported
         }
     }
+
+    extension Operation.Signature.Convention: Swift.Sendable {}
 #endif

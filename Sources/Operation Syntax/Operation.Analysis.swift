@@ -219,4 +219,6 @@
             )
         }
     }
+
+    extension Operation.Analysis: Swift.Sendable {}
 #endif

@@ -48,4 +48,6 @@
                 + (signature.effects?.asyncSpecifier != nil ? "await " : "")
         }
     }
+
+    extension Operation.Analysis.Symbol: Swift.Sendable {}
 #endif

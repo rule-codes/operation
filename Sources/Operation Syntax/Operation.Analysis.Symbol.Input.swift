@@ -8,4 +8,6 @@
             public let type: TypeSyntax
         }
     }
+
+    extension Operation.Analysis.Symbol.Input: Swift.Sendable {}
 #endif

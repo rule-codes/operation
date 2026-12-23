@@ -59,4 +59,6 @@
             }
         }
     }
+
+    extension Operation.Derivation.Input: Swift.Sendable {}
 #endif
