@@ -1,5 +1,6 @@
 #if Syntax
     public import SwiftSyntax
+    import SwiftParser
     import SwiftSyntaxBuilder
     public import Algebra_Shape_Syntax
 
@@ -23,17 +24,12 @@
                 let conditional = declaration.memberBlock.members.compactMap { $0.decl.as(IfConfigDeclSyntax.self) }
                     .filter(Self.declaresFunction)
                 let signatures = functions.map(Signature.init)
-                let counts = Dictionary(grouping: signatures, by: \.name.text).mapValues(\.count)
+                let overloads = Dictionary(grouping: signatures, by: { Self.unescaped($0.name.text) })
                 let names = signatures.map { signature -> (name: String, variant: String?, isPrimary: Bool) in
-                    var base = signature.name.text
+                    let base = Self.unescaped(signature.name.text)
                     let isPrimary = base == "callAsFunction"
-                    var variant: String?
-                    if counts[base] != 1, let first = signature.parameters.first {
-                        let label = first.label.text.filter { $0 != "`" }
-                        variant = "\(label.prefix(1).uppercased())\(label.dropFirst())"
-                        base = base.filter { $0 != "`" }
-                    }
-                    let stem = isPrimary ? "Run" : "\(base.prefix(1).uppercased())\(base.dropFirst())"
+                    let variant = Self.variant(of: signature, among: overloads[base] ?? [])
+                    let stem = isPrimary ? "Run" : Self.stem(of: signature.name.text, varied: variant != nil)
                     let name = isPrimary ? (variant ?? stem) : "\(stem)\(variant ?? "")"
                     return (name, variant, isPrimary)
                 }
@@ -66,6 +62,26 @@
                 }
                 diagnostics = reasons
             }
+        }
+    }
+
+    extension Operation.Analysis {
+        static func unescaped(_ name: String) -> String { name.filter { $0 != "`" } }
+
+        static func stem(of name: String, varied: Bool) -> String {
+            let bare = unescaped(name)
+            return varied || bare.isValidSwiftIdentifier(for: .memberAccess) ? capitalized(bare) : name
+        }
+
+        static func capitalized(_ name: String) -> String { "\(name.prefix(1).uppercased())\(name.dropFirst())" }
+
+        static func variant(of signature: Operation.Signature, among overloads: [Operation.Signature]) -> String? {
+            let labels = signature.parameters.map(\.label.text)
+            guard overloads.count > 1, !labels.isEmpty else { return nil }
+            let told = labels.indices.first { last in
+                overloads.count { $0.parameters.map(\.label.text).prefix(last + 1) == labels.prefix(last + 1) } == 1
+            }
+            return labels.prefix((told ?? labels.endIndex - 1) + 1).map { capitalized(unescaped($0)) }.joined()
         }
     }
 

@@ -18,7 +18,11 @@
     }
 
     extension Operation.Analysis.Symbol {
-        public var `case`: String { "\(name.prefix(1).lowercased())\(name.dropFirst())" }
+        public var `case`: String {
+            guard !name.hasPrefix("`") else { return name }
+            let bare = "\(name.prefix(1).lowercased())\(name.dropFirst())"
+            return variant == nil && signature.name.text.hasPrefix("`") ? "`\(bare)`" : bare
+        }
 
         public var algebra: Algebra.Shape.Operation {
             Algebra.Shape.Operation(

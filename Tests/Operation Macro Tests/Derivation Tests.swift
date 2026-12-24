@@ -126,6 +126,31 @@
         }
 
         @Test
+        func `overloads with one first label take as many labels as tell them apart`() throws {
+            let analysis = try Self.analysis(
+                "func replace(org: Int)\nfunc replace(org: Int, repository: Int)\nfunc replace(team: Int, member: Int)"
+            )
+
+            #expect(analysis.symbols.map(\.name) == ["ReplaceOrg", "ReplaceOrgRepository", "ReplaceTeam"])
+        }
+
+        @Test
+        func `an operation named by a keyword gives a type without backticks and a case with them`() throws {
+            let analysis = try Self.analysis("func `return`(id: Int)\nfunc `repeat`()\nfunc `repeat`(times: Int)")
+
+            #expect(analysis.symbols.map(\.name) == ["Return", "Repeat", "RepeatTimes"])
+            #expect(analysis.symbols.map(\.case) == ["`return`", "`repeat`", "repeatTimes"])
+        }
+
+        @Test
+        func `an operation named by words with spaces keeps its name as written`() throws {
+            let analysis = try Self.analysis("func `has legal personality`(id: Int)")
+
+            #expect(analysis.symbols.map(\.name) == ["`has legal personality`"])
+            #expect(analysis.symbols.map(\.case) == ["`has legal personality`"])
+        }
+
+        @Test
         func `the output is the return type or Void, and the failure is the thrown type`() {
             let _: Outcome.Reset.Output.Type = Void.self
             let _: Outcome.Reset.Failure.Type = Never.self
