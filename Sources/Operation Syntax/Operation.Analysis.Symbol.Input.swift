@@ -10,4 +10,7 @@
     }
 
     extension Operation.Analysis.Symbol.Input: Swift.Sendable {}
+
+    @available(*, unavailable, message: "it holds syntax nodes, which compare by identity, so equal source would compare unequal")
+    extension Operation.Analysis.Symbol.Input: Swift.Hashable {}
 #endif
