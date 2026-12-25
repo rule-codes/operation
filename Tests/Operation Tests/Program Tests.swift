@@ -66,6 +66,26 @@ extension `Operation Tests`.`A program of calls is a value` {
     }
 
     @Test(.timeLimit(.minutes(1)))
+    func `A traverse runs one program per element, in order, and collects what each gives`() async {
+        let outcome = await Operation.Laws.outcome(of: Program<Int>.traverse([1, 2, 3], Self.add), on: 10)
+        #expect(outcome.result == .success([11, 12, 13]))
+        #expect(outcome.calls.map(\.value) == [1, 2, 3])
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `A traverse of no element calls nothing`() async {
+        let outcome = await Operation.Laws.outcome(of: Program<Int>.traverse([Int](), Self.add), on: 10)
+        #expect(outcome.result == .success([]))
+        #expect(outcome.calls.isEmpty)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `A long traverse of finished values runs without overflowing the stack`() async {
+        let program = Program<Int>.traverse(0..<100_000) { .done($0) }
+        #expect(await Operation.Laws.outcome(of: program, on: 0).result == .success(Array(0..<100_000)))
+    }
+
+    @Test(.timeLimit(.minutes(1)))
     func `An operation's facts hold: its name, its return tag, its synchronous run, its injection`() async {
         #expect(Operation.Laws.named(`Operation Tests`.`Operation laws hold for their conformers`.Add.self))
         #expect(Operation.Laws.returning(`Operation Tests`.`Operation laws hold for their conformers`.Add.self))
@@ -109,6 +129,32 @@ extension `Operation Tests` {
 }
 
 extension `Operation Tests`.`A failing call hands its failure on` {
+    struct Lifted: Swift::Error, Equatable {
+        let refused: Refused
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `A program with its failure mapped fails with the mapped one, after the same calls`() async {
+        var calls: [Int] = []
+        let program = Operation.Program<Step, Int, Refused>.call(Refuse.self, 1).failure(map: Lifted.init)
+        await #expect(throws: Lifted(refused: Refused())) { _ = try await program.run(on: 0, tracing: { calls.append($0.value) }) }
+        #expect(calls == [1])
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `A program with its failure mapped gives what it gave before`() async throws {
+        let program = Operation.Program<Step, Int, Refused>.done(3).failure(map: Lifted.init)
+        #expect(try await program.run(on: 0) == 3)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `A traverse stops at the first failure`() async {
+        var calls: [Int] = []
+        let program = Operation.Program<Step, Int, Refused>.traverse([1, 2, 3]) { .call(Refuse.self, $0) }
+        await #expect(throws: Refused()) { _ = try await program.run(on: 0, tracing: { calls.append($0.value) }) }
+        #expect(calls == [1])
+    }
+
     @Test(.timeLimit(.minutes(1)))
     func `A program fails with what its call threw, traced or not`() async {
         let program = Operation.Program<Step, Int, Refused>.call(Refuse.self, 1)

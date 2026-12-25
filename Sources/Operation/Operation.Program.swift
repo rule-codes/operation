@@ -32,6 +32,37 @@ extension Operation.Program {
         }
     }
 
+    public static func traverse<Elements: Swift.Sequence>(
+        _ elements: Elements,
+        _ transform: @escaping (Elements.Element) -> Self
+    ) -> Operation.Program<Call, [Output], Failure> {
+        traverse(remaining: Array(elements)[...], after: [], transform)
+    }
+
+    private static func traverse<Element>(
+        remaining: ArraySlice<Element>,
+        after done: [Output],
+        _ transform: @escaping (Element) -> Self
+    ) -> Operation.Program<Call, [Output], Failure> {
+        var remaining = remaining
+        var done = done
+        while let first = remaining.popFirst() {
+            switch transform(first) {
+            case .done(let output):
+                done.append(output)
+
+            case .failed(let failure):
+                return .failed(failure)
+
+            case .step(let step):
+                let rest = remaining
+                let before = done
+                return .step(step.then { output in traverse(remaining: rest, after: before + [output], transform) })
+            }
+        }
+        return .done(done)
+    }
+
     public func flatMap<Next>(
         _ transform: @escaping (Output) -> Operation.Program<Call, Next, Failure>
     ) -> Operation.Program<Call, Next, Failure> {
@@ -39,6 +70,14 @@ extension Operation.Program {
         case .done(let output): transform(output)
         case .failed(let failure): .failed(failure)
         case .step(let step): .step(step.then(transform))
+        }
+    }
+
+    public func failure<Next: Swift.Error>(map transform: @escaping (Failure) -> Next) -> Operation.Program<Call, Output, Next> {
+        switch self {
+        case .done(let output): .done(output)
+        case .failed(let failure): .failed(transform(failure))
+        case .step(let step): .step(.init(call: step.call) { owner in await step.run(on: owner).failure(map: transform) })
         }
     }
 
