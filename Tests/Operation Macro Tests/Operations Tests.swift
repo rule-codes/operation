@@ -69,6 +69,11 @@
         }
 
         @Test
+        func `a borrowed parameter of a copyable type is stored as its input's value`() {
+            #expect(Lent.Measure.Input("abc").text == "abc")
+        }
+
+        @Test
         func `a transferred parameter makes the input noncopyable`() {
             requireNoncopyable(Linear.Consume.Input(Linear.Token(value: 1)))
         }
@@ -148,6 +153,23 @@
 
             #expect(analysis.symbols[0].refusals.isEmpty)
             #expect(Operation.Derivation.diagnostics(of: analysis).isEmpty)
+        }
+
+        @Test
+        func `a borrowed parameter's symbol refuses a noncopyable type and says to consume it`() throws {
+            let peers = Operation.Derivation.peers(of: try Self.analysis("func take(token: borrowing Token)"))
+            let symbol = try #require(peers.first).trimmedDescription
+
+            #expect(symbol.contains("@available(*, unavailable, message: \"`take(token:)` borrows `token`, which is noncopyable"))
+            #expect(symbol.contains("write `consuming` instead of `borrowing`"))
+            #expect(symbol.contains("_borrowed0((Token).self)"))
+        }
+
+        @Test
+        func `a consumed parameter needs no copyability check`() throws {
+            let peers = Operation.Derivation.peers(of: try Self.analysis("func take(token: consuming Token)"))
+
+            #expect(try #require(peers.first).trimmedDescription.contains("_borrowed") == false)
         }
 
         @Test

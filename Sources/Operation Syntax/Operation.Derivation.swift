@@ -63,6 +63,7 @@
                                 \(access)typealias Application = Operation::Operation.Application<Self>
 
                             \(labels.map { Self.labelled($0, access: access) } ?? "")
+                            \(Self.borrowings(of: symbol))
                             \(members(symbol).map(\.trimmedDescription).joined(separator: "\n"))
                             }
                             """
@@ -70,6 +71,21 @@
                 )
             }
             return declarations
+        }
+
+        private static func borrowings(of symbol: Operation.Analysis.Symbol) -> String {
+            let borrowed = symbol.inputs.filter { $0.parameter.convention == .borrowing }
+            return borrowed.enumerated().map { offset, input in
+                let message =
+                    "`\(symbol.signature.selector)` borrows `\(input.parameter.name.text.filter { $0 != "`" })`, which is noncopyable; "
+                    + "an operation's input owns its value, so write `consuming` instead of `borrowing`"
+                return """
+                    private static func _borrowed\(offset)<Value>(_: Value.Type) {}
+                    @available(*, unavailable, message: \(String(reflecting: message)))
+                    private static func _borrowed\(offset)<Value: ~Copyable>(_: Value.Type) {}
+                    private static func _requireCopyable\(offset)() { _borrowed\(offset)((\(input.type.trimmedDescription)).self) }
+                    """
+            }.joined(separator: "\n")
         }
 
         private static func labels(of symbol: Operation.Analysis.Symbol) -> (labels: [String], value: String)? {
