@@ -11,8 +11,8 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.package(url: "https://github.com/rule-codes/operation", branch: "main")`
 - `.product(name: "Operation", package: "operation")`
 - `.product(name: "Operation Test Support", package: "operation")`
-- `.product(name: "Operation Walk", package: "operation")`
-- `.product(name: "Operation Syntax", package: "operation")`
+- `.product(name: "Operation Walk", package: "operation")`, which needs `traits: ["Walk"]` on the `.package` line
+- `.product(name: "Operation Syntax", package: "operation")`, which needs `traits: ["Syntax"]` on the `.package` line
 - `.product(name: "Operation Macro", package: "operation")`
 
 ## Products
